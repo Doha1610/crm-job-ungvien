@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Admin - Tự động hóa</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .automation-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-inactive { background: #fee2e2; color: #991b1b; }
+        
+        /* Modal CSS */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 500px; padding: 24px; border-radius: 12px; position: relative; }
+        .modal-close { position: absolute; top: 15px; right: 20px; border: none; background: none; font-size: 24px; cursor: pointer; color: #64748b; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 13px; color: #475569; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .form-group textarea { height: 80px; resize: vertical; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <h1>⚙️ Tự động hóa</h1>
+                <p style="color: #64748b; font-size: 14px;">Thiết lập các quy tắc tự động gửi thông báo, email, Zalo.</p>
+            </div>
+            <button onclick="openRuleModal()" class="btn-primary">➕ Thêm quy tắc</button>
+        </div>
+
+        <div class="automation-container">
+            <table id="automationTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên quy tắc</th>
+                        <th>Sự kiện kích hoạt</th>
+                        <th>Hành động</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dữ liệu sẽ được JS đổ vào đây -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM QUY TẮC -->
+    <div class="modal-overlay" id="ruleModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeRuleModal()">&times;</button>
+            <h2 style="margin-top: 0;">➕ Thêm Quy tắc Tự động</h2>
+            
+            <div class="form-group">
+                <label>Tên quy tắc</label>
+                <input type="text" id="ruleName" placeholder="VD: Chúc mừng trúng tuyển">
+            </div>
+            <div class="form-group">
+                <label>Sự kiện kích hoạt</label>
+                <select id="triggerEvent">
+                    <option value="status_changed_to_hired">Khi trạng thái đổi sang "Đã tuyển"</option>
+                    <option value="status_changed_to_interview">Khi trạng thái đổi sang "Hẹn phỏng vấn"</option>
+                    <option value="appointment_created">Khi có lịch hẹn mới</option>
+                    <option value="no_contact_3_days">Khi ứng viên chưa được liên hệ 3 ngày</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Hành động</label>
+                <select id="actionType">
+                    <option value="send_email">Gửi Email</option>
+                    <option value="send_zalo">Gửi Zalo</option>
+                    <option value="send_notification">Gửi thông báo trên hệ thống</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Nội dung (tùy chọn)</label>
+                <textarea id="actionContent" placeholder="Nhập nội dung tin nhắn..."></textarea>
+            </div>
+            
+            <button onclick="submitRule()" style="width: 100%; padding: 12px; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px;">
+                💾 Lưu Quy tắc
+            </button>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_admin.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            loadRules();
+        });
+
+        function loadRules() {
+            fetch('/api/admin/automation-rules')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#automationTable tbody');
+                    tbody.innerHTML = '';
+                    if(data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Chưa có quy tắc nào.</td></tr>';
+                        return;
+                    }
+                    data.data.forEach(rule => {
+                        const isActive = rule.is_active === 1;
+                        const statusBadge = isActive 
+                            ? `<span class="badge badge-active">Đang bật</span>` 
+                            : `<span class="badge badge-inactive">Đang tắt</span>`;
+                        
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${rule.id}</td>
+                            <td><strong>${rule.rule_name}</strong></td>
+                            <td>${rule.trigger_event}</td>
+                            <td>${rule.action_type}</td>
+                            <td>${statusBadge}</td>
+                            <td>
+                                <button onclick="toggleRule(${rule.id})" style="padding: 4px 8px; background: ${isActive ? '#f59e0b' : '#10b981'}; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                    ${isActive ? 'Tắt' : 'Bật'}
+                                </button>
+                                <button onclick="deleteRule(${rule.id})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Xóa</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => console.error("Lỗi tải quy tắc:", err));
+        }
+
+        function openRuleModal() { document.getElementById('ruleModal').style.display = 'flex'; }
+        function closeRuleModal() { document.getElementById('ruleModal').style.display = 'none'; }
+
+        function submitRule() {
+            const ruleName = document.getElementById('ruleName').value.trim();
+            if (!ruleName) { alert("Vui lòng nhập tên quy tắc!"); return; }
+
+            const payload = {
+                rule_name: ruleName,
+                trigger_event: document.getElementById('triggerEvent').value,
+                action_type: document.getElementById('actionType').value,
+                action_content: document.getElementById('actionContent').value
+            };
+
+            fetch('/api/admin/add-automation-rule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đã thêm quy tắc!");
+                    closeRuleModal();
+                    loadRules();
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+
+        function deleteRule(ruleId) {
+            if (!confirm("Bạn có chắc muốn xóa quy tắc này?")) return;
+            fetch(`/api/admin/delete-automation-rule/${ruleId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert("✅ Đã xóa quy tắc!");
+                        loadRules();
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                });
+        }
+
+        function toggleRule(ruleId) {
+            fetch(`/api/admin/toggle-automation-rule/${ruleId}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        loadRules();
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

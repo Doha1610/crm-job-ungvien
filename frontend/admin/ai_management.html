@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Admin - Quản lý AI</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .setting-container { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); max-width: 800px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; color: #475569; margin-bottom: 8px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; font-family: inherit; }
+        .form-group textarea { height: 120px; resize: vertical; }
+        .btn-save { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-save:hover { background: #2563eb; }
+        .note { font-size: 13px; color: #94a3b8; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+                <h1>🤖 Quản lý AI</h1>
+                <p style="color: #64748b; font-size: 14px;">Cấu hình API Key, Model và Prompt để AI phân tích ứng viên.</p>
+            </div>
+        </div>
+
+        <div class="setting-container">
+            <form id="aiSettingsForm">
+                <div class="form-group">
+                    <label>API Key (OpenAI)</label>
+                    <input type="password" id="ai_api_key" placeholder="sk-...">
+                    <p class="note">API Key này dùng để gọi AI. Hãy giữ bí mật!</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Model sử dụng</label>
+                    <select id="ai_model">
+                        <option value="gpt-3.5-turbo">GPT-3.5 Turbo (Nhanh, rẻ)</option>
+                        <option value="gpt-4">GPT-4 (Thông minh, đắt)</option>
+                        <option value="gpt-4o">GPT-4o (Mới nhất)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Prompt phân tích ứng viên</label>
+                    <textarea id="ai_prompt" placeholder="Nhập câu lệnh cho AI..."></textarea>
+                    <p class="note">Prompt này sẽ được gửi kèm nội dung bài đăng để AI trích xuất thông tin.</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Ngưỡng HOT (Tiếng Nhật)</label>
+                    <select id="hot_threshold">
+                        <option value="N1">N1</option>
+                        <option value="N2">N2</option>
+                        <option value="N3">N3</option>
+                        <option value="N4">N4</option>
+                        <option value="N5">N5</option>
+                    </select>
+                    <p class="note">Ứng viên có trình độ này trở lên sẽ được gán nhãn HOT.</p>
+                </div>
+
+                <button type="button" class="btn-save" onclick="saveSettings()">💾 Lưu Cấu hình</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_admin.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            loadSettings();
+        });
+
+        function loadSettings() {
+            fetch('/api/admin/settings')
+                .then(res => res.json())
+                .then(data => {
+                    const settings = data.data;
+                    document.getElementById('ai_api_key').value = settings.ai_api_key || '';
+                    document.getElementById('ai_model').value = settings.ai_model || 'gpt-3.5-turbo';
+                    document.getElementById('ai_prompt').value = settings.ai_prompt || '';
+                    document.getElementById('hot_threshold').value = settings.hot_threshold || 'N3';
+                })
+                .catch(err => console.error("Lỗi tải cấu hình:", err));
+        }
+
+        function saveSettings() {
+            const payload = {
+                ai_api_key: document.getElementById('ai_api_key').value,
+                ai_model: document.getElementById('ai_model').value,
+                ai_prompt: document.getElementById('ai_prompt').value,
+                hot_threshold: document.getElementById('hot_threshold').value
+            };
+
+            fetch('/api/admin/update-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đã lưu cấu hình AI!");
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+    </script>
+</body>
+</html>
