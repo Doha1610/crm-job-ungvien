@@ -332,7 +332,28 @@ def create_users_table():
     conn.close()
     print("✅ Bảng 'users' đã sẵn sàng!")
 
-# ... (các hàm khác ở trên)
+def create_settings_table():
+    """Tạo bảng cấu hình hệ thống"""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    ''')
+    # Thêm các cấu hình mặc định nếu chưa có
+    default_settings = {
+        "ai_api_key": "",
+        "ai_model": "gpt-3.5-turbo",
+        "ai_prompt": "Hãy đọc bài đăng tuyển dụng sau và trích xuất thông tin: Visa, Ngành nghề, Địa điểm, Trình độ tiếng Nhật.",
+        "hot_threshold": "N3"
+    }
+    for key, value in default_settings.items():
+        c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, value))
+    conn.commit()
+    conn.close()
+    print("✅ Bảng 'settings' đã sẵn sàng!")
 
 def add_is_active_column():
     """Thêm cột is_active để khóa/mở tài khoản"""
@@ -350,6 +371,35 @@ def add_is_active_column():
     finally:
         conn.close()
 
+def create_automation_rules_table():
+    """Tạo bảng quy tắc tự động hóa"""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS automation_rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rule_name TEXT NOT NULL,
+            trigger_event TEXT NOT NULL,
+            action_type TEXT NOT NULL,
+            action_content TEXT,
+            is_active INTEGER DEFAULT 1
+        )
+    ''')
+    
+    # Thêm vài quy tắc mẫu nếu bảng trống
+    c.execute("SELECT COUNT(*) FROM automation_rules")
+    if c.fetchone()[0] == 0:
+        sample_rules = [
+            ("Chúc mừng trúng tuyển", "status_changed_to_hired", "send_email", "Chúc mừng bạn đã trúng tuyển! Vui lòng chuẩn bị hồ sơ."),
+            ("Nhắc lịch phỏng vấn", "appointment_created", "send_zalo", "Bạn có lịch phỏng vấn vào ngày mai. Vui lòng đến đúng giờ."),
+            ("Nhắc liên hệ ứng viên", "no_contact_3_days", "send_notification", "Ứng viên này chưa được liên hệ trong 3 ngày.")
+        ]
+        c.executemany("INSERT INTO automation_rules (rule_name, trigger_event, action_type, action_content) VALUES (?, ?, ?, ?)", sample_rules)
+    
+    conn.commit()
+    conn.close()
+    print("✅ Bảng 'automation_rules' đã sẵn sàng!")
+
 if __name__ == "__main__":
     test_connection()
     add_status_column_if_not_exists()
@@ -362,7 +412,8 @@ if __name__ == "__main__":
     create_users_table()
     create_job_orders_table()
     create_applications_table()
-    
+    create_settings_table()
+    create_automation_rules_table()
     # THÊM DÒNG NÀY:
     add_is_active_column()  
     

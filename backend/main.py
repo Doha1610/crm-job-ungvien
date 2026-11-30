@@ -522,6 +522,117 @@ def get_admin_reports():
         "job_counts": job_counts,
         "conversion_rate": round(conversion_rate, 1)
     }
+# ==========================================
+# API CẤU HÌNH AI (AI MANAGEMENT)
+# ==========================================
+
+@app.get("/api/admin/settings")
+def get_settings():
+    """Lấy tất cả cấu hình"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT key, value FROM settings")
+    results = dict(c.fetchall())
+    conn.close()
+    return {"data": results}
+
+class UpdateSettingsRequest(BaseModel):
+    ai_api_key: str = None
+    ai_model: str = None
+    ai_prompt: str = None
+    hot_threshold: str = None
+
+@app.post("/api/admin/update-settings")
+def update_settings(payload: UpdateSettingsRequest):
+    """Cập nhật cấu hình AI"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        if payload.ai_api_key is not None:
+            c.execute("UPDATE settings SET value = ? WHERE key = 'ai_api_key'", (payload.ai_api_key,))
+        if payload.ai_model is not None:
+            c.execute("UPDATE settings SET value = ? WHERE key = 'ai_model'", (payload.ai_model,))
+        if payload.ai_prompt is not None:
+            c.execute("UPDATE settings SET value = ? WHERE key = 'ai_prompt'", (payload.ai_prompt,))
+        if payload.hot_threshold is not None:
+            c.execute("UPDATE settings SET value = ? WHERE key = 'hot_threshold'", (payload.hot_threshold,))
+        
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật cấu hình thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# ==========================================
+# API AUTOMATION (TỰ ĐỘNG HÓA)
+# ==========================================
+
+@app.get("/api/admin/automation-rules")
+def get_automation_rules():
+    """Lấy danh sách quy tắc tự động hóa"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT * FROM automation_rules ORDER BY id DESC")
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+class NewAutomationRule(BaseModel):
+    rule_name: str
+    trigger_event: str
+    action_type: str
+    action_content: str = None
+
+@app.post("/api/admin/add-automation-rule")
+def add_automation_rule(payload: NewAutomationRule):
+    """Thêm quy tắc tự động hóa mới"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("""
+            INSERT INTO automation_rules (rule_name, trigger_event, action_type, action_content)
+            VALUES (?, ?, ?, ?)
+        """, (payload.rule_name, payload.trigger_event, payload.action_type, payload.action_content))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Thêm quy tắc thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.delete("/api/admin/delete-automation-rule/{rule_id}")
+def delete_automation_rule(rule_id: int):
+    """Xóa quy tắc tự động hóa"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("DELETE FROM automation_rules WHERE id = ?", (rule_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Xóa quy tắc thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/admin/toggle-automation-rule/{rule_id}")
+def toggle_automation_rule(rule_id: int):
+    """Bật/tắt quy tắc tự động hóa"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT is_active FROM automation_rules WHERE id = ?", (rule_id,))
+        rule = c.fetchone()
+        if not rule:
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy quy tắc!"}
+        
+        new_status = 0 if rule[0] == 1 else 1
+        c.execute("UPDATE automation_rules SET is_active = ? WHERE id = ?", (new_status, rule_id))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật trạng thái thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 @app.get("/admin/leads", response_class=HTMLResponse)
 def read_admin_leads(request: Request):
@@ -627,6 +738,15 @@ def read_admin_assignments(request: Request):
 @app.get("/admin/reports", response_class=HTMLResponse)
 def read_admin_reports(request: Request):
     return admin_templates.TemplateResponse(request=request, name="reports.html", context={})
+
+@app.get("/admin/ai_management", response_class=HTMLResponse)
+def read_admin_ai_management(request: Request):
+    return admin_templates.TemplateResponse(request=request, name="ai_management.html", context={})
+
+@app.get("/admin/automation", response_class=HTMLResponse)
+def read_admin_automation(request: Request):
+    return admin_templates.TemplateResponse(request=request, name="automation.html", context={})
+
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
