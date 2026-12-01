@@ -8,6 +8,9 @@ from pydantic import BaseModel
 import os
 import sys
 import hashlib
+import shutil
+from fastapi.responses import FileResponse, StreamingResponse
+import io
 # Thêm thư mục backend vào path để import database
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import database
@@ -585,6 +588,52 @@ class NewAutomationRule(BaseModel):
     action_type: str
     action_content: str = None
 
+# ==========================================
+# API QUẢN LÝ DỮ LIỆU (DATA MANAGEMENT)
+# ==========================================
+
+@app.get("/api/admin/backup-database")
+def backup_database():
+    """Tải xuống file Database (Backup)"""
+    try:
+        # Đường dẫn file database (lấy từ database.py)
+        db_path = database.DB_PATH
+        
+        # Tạo tên file backup có ngày giờ
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        backup_filename = f"backup_hellojob_{timestamp}.db"
+        
+        # Trả về file để tải xuống
+        return FileResponse(
+            path=db_path,
+            filename=backup_filename,
+            media_type="application/octet-stream"
+        )
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.get("/api/admin/export-candidates-csv")
+def export_candidates_csv():
+    """Xuất danh sách ứng viên ra file CSV"""
+    try:
+        conn = database.get_connection()
+        df = pd.read_sql_query("SELECT * FROM candidates", conn)
+        conn.close()
+        
+        # Chuyển DataFrame thành CSV (dùng utf-8-sig để Excel không bị lỗi font)
+        csv_buffer = io.StringIO()
+        df.to_csv(csv_buffer, index=False, encoding='utf-8-sig')
+        csv_buffer.seek(0)
+        
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        return StreamingResponse(
+            iter([csv_buffer.getvalue()]),
+            media_type="text/csv",
+            headers={"Content-Disposition": f"attachment; filename=ungvien_{timestamp}.csv"}
+        )
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 @app.post("/api/admin/add-automation-rule")
 def add_automation_rule(payload: NewAutomationRule):
     """Thêm quy tắc tự động hóa mới"""
@@ -747,6 +796,9 @@ def read_admin_ai_management(request: Request):
 def read_admin_automation(request: Request):
     return admin_templates.TemplateResponse(request=request, name="automation.html", context={})
 
+@app.get("/admin/data_management", response_class=HTMLResponse)
+def read_admin_data_management(request: Request):
+    return admin_templates.TemplateResponse(request=request, name="data_management.html", context={})
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
