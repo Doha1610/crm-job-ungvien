@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Admin - Quản lý Dữ liệu</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .data-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .data-card { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; text-align: center; }
+        .data-card h3 { margin-top: 0; color: #1e293b; }
+        .data-card p { color: #64748b; font-size: 14px; margin-bottom: 20px; }
+        .btn-download { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-download:hover { background: #2563eb; }
+        .btn-export { background: #10b981; }
+        .btn-export:hover { background: #059669; }
+        .db-info { background: #f8fafc; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: left; font-size: 13px; color: #475569; border: 1px dashed #cbd5e1; }
+        .db-info strong { color: #1e293b; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>🗄️ Quản lý Dữ liệu</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Sao lưu và xuất dữ liệu để đảm bảo an toàn.</p>
+
+        <div class="data-container">
+            <!-- Card Backup Database -->
+            <div class="data-card">
+                <div style="font-size: 40px; margin-bottom: 10px;">💾</div>
+                <h3>Backup Database</h3>
+                <p>Tải xuống toàn bộ file Database (.db) để cất giữ. Bạn nên backup thường xuyên để tránh mất dữ liệu.</p>
+                <button class="btn-download" onclick="window.location.href='/api/admin/backup-database'">
+                    📥 Tải xuống Database
+                </button>
+            </div>
+
+            <!-- Card Export CSV -->
+            <div class="data-card">
+                <div style="font-size: 40px; margin-bottom: 10px;">📊</div>
+                <h3>Xuất danh sách Ứng viên (CSV)</h3>
+                <p>Xuất toàn bộ danh sách ứng viên ra file Excel/CSV để gửi cho sếp hoặc đối tác.</p>
+                <button class="btn-download btn-export" onclick="window.location.href='/api/admin/export-candidates-csv'">
+                    📥 Tải xuống CSV
+                </button>
+            </div>
+        </div>
+
+        <!-- Thông tin Database -->
+        <div class="db-info">
+            <p>📁 <strong>Đường dẫn Database:</strong> <span id="dbPath">Đang tải...</span></p>
+            <p>💡 <strong>Mẹo:</strong> Hãy backup Database mỗi tuần một lần và lưu vào USB hoặc Google Drive để đảm bảo an toàn.</p>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_admin.js"></script>
+    <script>
+        // Lấy thông tin đường dẫn database (giả lập, vì không thể lấy từ trình duyệt)
+        // Trong thực tế, bạn có thể viết một API nhỏ để trả về path
+        document.getElementById('dbPath').innerText = "D:\\shared_data\\jobs.db (SQLite)";
+    </script>
+</body>
+</html>
