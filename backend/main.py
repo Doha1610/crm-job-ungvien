@@ -634,6 +634,59 @@ def export_candidates_csv():
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+# ==========================================
+# API CẤU HÌNH HỆ THỐNG (SETTINGS)
+# ==========================================
+
+@app.get("/api/admin/system-settings")
+def get_system_settings():
+    """Lấy cấu hình hệ thống (không bao gồm AI)"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    keys = ['company_name', 'company_logo', 'contact_email', 'contact_phone', 
+            'smtp_server', 'smtp_port', 'smtp_username', 'smtp_password']
+    placeholders = ','.join(['?'] * len(keys))
+    c.execute(f"SELECT key, value FROM settings WHERE key IN ({placeholders})", keys)
+    results = dict(c.fetchall())
+    conn.close()
+    return {"data": results}
+
+class UpdateSystemSettingsRequest(BaseModel):
+    company_name: str = None
+    contact_email: str = None
+    contact_phone: str = None
+    smtp_server: str = None
+    smtp_port: str = None
+    smtp_username: str = None
+    smtp_password: str = None
+
+@app.post("/api/admin/update-system-settings")
+def update_system_settings(payload: UpdateSystemSettingsRequest):
+    """Cập nhật cấu hình hệ thống"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        updates = [
+            ('company_name', payload.company_name),
+            ('contact_email', payload.contact_email),
+            ('contact_phone', payload.contact_phone),
+            ('smtp_server', payload.smtp_server),
+            ('smtp_port', payload.smtp_port),
+            ('smtp_username', payload.smtp_username),
+            ('smtp_password', payload.smtp_password)
+        ]
+        
+        for key, value in updates:
+            if value is not None:
+                c.execute("UPDATE settings SET value = ? WHERE key = ?", (value, key))
+        
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật cấu hình hệ thống thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 @app.post("/api/admin/add-automation-rule")
 def add_automation_rule(payload: NewAutomationRule):
     """Thêm quy tắc tự động hóa mới"""
@@ -799,6 +852,10 @@ def read_admin_automation(request: Request):
 @app.get("/admin/data_management", response_class=HTMLResponse)
 def read_admin_data_management(request: Request):
     return admin_templates.TemplateResponse(request=request, name="data_management.html", context={})
+
+@app.get("/admin/settings", response_class=HTMLResponse)
+def read_admin_settings(request: Request):
+    return admin_templates.TemplateResponse(request=request, name="settings.html", context={})
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
