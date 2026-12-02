@@ -400,6 +400,40 @@ def create_automation_rules_table():
     conn.close()
     print("✅ Bảng 'automation_rules' đã sẵn sàng!")
 
+def create_settings_table():
+    """Tạo bảng cấu hình hệ thống"""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        )
+    ''')
+    # Thêm các cấu hình mặc định nếu chưa có
+    default_settings = {
+        # Cấu hình AI (đã có)
+        "ai_api_key": "",
+        "ai_model": "gpt-3.5-turbo",
+        "ai_prompt": "Hãy đọc bài đăng tuyển dụng sau và trích xuất thông tin: Visa, Ngành nghề, Địa điểm, Trình độ tiếng Nhật.",
+        "hot_threshold": "N3",
+        
+        # CẤU HÌNH HỆ THỐNG MỚI:
+        "company_name": "HelloJob CRM",
+        "company_logo": "/logo/logo%20fb.png",
+        "contact_email": "contact@hellojob.vn",
+        "contact_phone": "0123456789",
+        "smtp_server": "smtp.gmail.com",
+        "smtp_port": "587",
+        "smtp_username": "",
+        "smtp_password": ""
+    }
+    for key, value in default_settings.items():
+        c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, value))
+    conn.commit()
+    conn.close()
+    print("✅ Bảng 'settings' đã sẵn sàng!")
+
 if __name__ == "__main__":
     test_connection()
     add_status_column_if_not_exists()
