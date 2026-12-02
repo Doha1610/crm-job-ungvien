@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Admin - Cài đặt Hệ thống</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .setting-container { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); max-width: 800px; margin-bottom: 20px; }
+        .setting-container h3 { margin-top: 0; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; color: #475569; margin-bottom: 5px; font-size: 13px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .btn-save { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-save:hover { background: #2563eb; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>🔧 Cài đặt Hệ thống</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Cấu hình thông tin công ty và máy chủ gửi Email.</p>
+
+        <!-- Phần 1: Thông tin công ty -->
+        <div class="setting-container">
+            <h3>🏢 Thông tin Công ty</h3>
+            <div class="form-group">
+                <label>Tên công ty</label>
+                <input type="text" id="companyName" placeholder="VD: HelloJob CRM">
+            </div>
+            <div class="form-group">
+                <label>Email liên hệ</label>
+                <input type="email" id="contactEmail" placeholder="contact@hellojob.vn">
+            </div>
+            <div class="form-group">
+                <label>Số điện thoại liên hệ</label>
+                <input type="text" id="contactPhone" placeholder="0123456789">
+            </div>
+        </div>
+
+        <!-- Phần 2: Cấu hình SMTP (Gửi Email) -->
+        <div class="setting-container">
+            <h3>📧 Cấu hình SMTP (Gửi Email tự động)</h3>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">Dùng để gửi email chúc mừng, nhắc lịch phỏng vấn cho ứng viên.</p>
+            <div class="form-group">
+                <label>SMTP Server</label>
+                <input type="text" id="smtpServer" placeholder="smtp.gmail.com">
+            </div>
+            <div class="form-group">
+                <label>SMTP Port</label>
+                <input type="text" id="smtpPort" placeholder="587">
+            </div>
+            <div class="form-group">
+                <label>Tài khoản Email (Username)</label>
+                <input type="text" id="smtpUsername" placeholder="your-email@gmail.com">
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu ứng dụng (App Password)</label>
+                <input type="password" id="smtpPassword" placeholder="Mật khẩu ứng dụng...">
+            </div>
+            <button class="btn-save" onclick="saveSystemSettings()">💾 Lưu Cấu hình Hệ thống</button>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_admin.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            loadSettings();
+        });
+
+        function loadSettings() {
+            fetch('/api/admin/system-settings')
+                .then(res => res.json())
+                .then(data => {
+                    const settings = data.data;
+                    document.getElementById('companyName').value = settings.company_name || '';
+                    document.getElementById('contactEmail').value = settings.contact_email || '';
+                    document.getElementById('contactPhone').value = settings.contact_phone || '';
+                    document.getElementById('smtpServer').value = settings.smtp_server || '';
+                    document.getElementById('smtpPort').value = settings.smtp_port || '';
+                    document.getElementById('smtpUsername').value = settings.smtp_username || '';
+                    document.getElementById('smtpPassword').value = settings.smtp_password || '';
+                })
+                .catch(err => console.error("Lỗi tải cấu hình:", err));
+        }
+
+        function saveSystemSettings() {
+            const payload = {
+                company_name: document.getElementById('companyName').value,
+                contact_email: document.getElementById('contactEmail').value,
+                contact_phone: document.getElementById('contactPhone').value,
+                smtp_server: document.getElementById('smtpServer').value,
+                smtp_port: document.getElementById('smtpPort').value,
+                smtp_username: document.getElementById('smtpUsername').value,
+                smtp_password: document.getElementById('smtpPassword').value
+            };
+
+            fetch('/api/admin/update-system-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đã lưu cấu hình hệ thống!");
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+    </script>
+</body>
+</html>
