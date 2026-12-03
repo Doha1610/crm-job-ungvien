@@ -651,6 +651,67 @@ def get_system_settings():
     conn.close()
     return {"data": results}
 
+# ==========================================
+# API DÀNH RIÊNG CHO SALE
+# ==========================================
+
+@app.get("/api/sale/my-leads")
+def get_my_leads(sale_name: str = Query(...)):
+    """Lấy danh sách Lead được phân công cho một Sale cụ thể"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT id, nguoi_gui, visa_mong_muon, nganh_nghe, dia_diem, status, assigned_to, phone, created_at
+        FROM candidates
+        WHERE assigned_to = ?
+        ORDER BY id DESC
+    """, (sale_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+@app.get("/api/sale/stats")
+def get_sale_stats(sale_name: str = Query(...)):
+    """Lấy thống kê công việc của Sale"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    
+    # Tổng Lead được giao
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to = ?", (sale_name,))
+    total_leads = c.fetchone()[0]
+    
+    # Số Lead chưa liên hệ (trạng thái 'Mới')
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to = ? AND status = 'Mới'", (sale_name,))
+    new_leads = c.fetchone()[0]
+    
+    # Số Lead đang tư vấn (trạng thái 'Đã liên hệ')
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to = ? AND status = 'Đã liên hệ'", (sale_name,))
+    contacted_leads = c.fetchone()[0]
+    
+    # Số Lead đã tuyển
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to = ? AND status = 'Đã tuyển'", (sale_name,))
+    hired_leads = c.fetchone()[0]
+    
+    # Lịch hẹn hôm nay
+    today = datetime.now().strftime('%Y-%m-%d')
+    c.execute("""
+        SELECT COUNT(*) FROM appointments a
+        JOIN candidates c ON a.candidate_id = c.id
+        WHERE c.assigned_to = ? AND DATE(a.appointment_date) = ?
+    """, (sale_name, today))
+    today_appointments = c.fetchone()[0]
+    
+    conn.close()
+    
+    return {
+        "total_leads": total_leads,
+        "new_leads": new_leads,
+        "contacted_leads": contacted_leads,
+        "hired_leads": hired_leads,
+        "today_appointments": today_appointments
+    }
+
 class UpdateSystemSettingsRequest(BaseModel):
     company_name: str = None
     contact_email: str = None
@@ -856,6 +917,18 @@ def read_admin_data_management(request: Request):
 @app.get("/admin/settings", response_class=HTMLResponse)
 def read_admin_settings(request: Request):
     return admin_templates.TemplateResponse(request=request, name="settings.html", context={})
+
+# Cấu hình template cho Sale
+sale_templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "sale"))
+
+@app.get("/sale/", response_class=HTMLResponse)
+def read_sale_dashboard(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="index.html", context={})
+
+@app.get("/sale/my_leads", response_class=HTMLResponse)
+def read_sale_my_leads(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="my_leads.html", context={})
+
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
