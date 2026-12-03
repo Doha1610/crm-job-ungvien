@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Lead của tôi</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .data-table { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8fafc; padding: 12px 15px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #334155; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-moi { background: #e0f2fe; color: #0369a1; }
+        .badge-lienhe { background: #dcfce7; color: #166534; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>📋 Lead của tôi</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Danh sách ứng viên được Admin phân công cho bạn.</p>
+
+        <div class="data-table">
+            <table id="leadTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Tên ứng viên</th>
+                        <th>Visa</th>
+                        <th>Địa điểm</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dữ liệu sẽ được JS đổ vào đây -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const saleName = currentUser ? currentUser.full_name : '';
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!saleName) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+
+            fetch(`/api/sale/my-leads?sale_name=${encodeURIComponent(saleName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#leadTable tbody');
+                    tbody.innerHTML = '';
+                    if(data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Bạn chưa được phân công Lead nào.</td></tr>';
+                        return;
+                    }
+                    data.data.forEach((c, index) => {
+                        let badgeClass = 'badge-moi';
+                        if (c.status === 'Đã liên hệ') badgeClass = 'badge-lienhe';
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${index + 1}</td>
+                            <td><strong>${c.nguoi_gui || 'N/A'}</strong></td>
+                            <td>${c.visa_mong_muon || 'N/A'}</td>
+                            <td>📍 ${c.dia_diem || 'N/A'}</td>
+                            <td><span class="badge ${badgeClass}">${c.status || 'Mới'}</span></td>
+                            <td>
+                                <button onclick="window.location.href='/hr/candidates'" style="padding: 4px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                    Xem chi tiết
+                                </button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => console.error("Lỗi tải Lead:", err));
+        });
+    </script>
+</body>
+</html>
