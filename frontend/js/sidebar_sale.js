@@ -5,10 +5,19 @@ document.addEventListener("DOMContentLoaded", function() {
             .then(response => response.text())
             .then(html => {
                 sidebarContainer.innerHTML = html;
-                // Highlight menu
+                
+                // Highlight menu hiện tại
                 const currentPath = window.location.pathname;
-                document.querySelectorAll('.menu-item').forEach(item => {
-                    if (currentPath.includes(item.getAttribute('href'))) {
+                const menuItems = document.querySelectorAll('.menu-item');
+                
+                menuItems.forEach(item => {
+                    const href = item.getAttribute('href');
+                    // Nếu đường dẫn hiện tại khớp với href của menu (trừ trang chủ)
+                    if (currentPath === href || (href !== '/sale/' && currentPath.includes(href))) {
+                        item.classList.add('active');
+                    }
+                    // Xử lý riêng cho trang chủ Dashboard
+                    if (currentPath === '/sale/' && href === '/sale/') {
                         item.classList.add('active');
                     }
                 });
