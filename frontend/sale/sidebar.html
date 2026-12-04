@@ -1,0 +1,171 @@
+<!-- frontend/sale/sidebar.html -->
+<style>
+    /* CSS TÙY CHỈNH RIÊNG CHO SIDEBAR SALE */
+    .sidebar {
+        width: 260px;
+        min-width: 260px;
+        background-color: #0f172a;
+        color: #cbd5e1;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 0;
+        box-sizing: border-box;
+    }
+
+    .sidebar .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 20px 20px 20px;
+        border-bottom: 1px solid #1e293b;
+        margin-bottom: 15px;
+    }
+
+    .sidebar .logo-icon {
+        font-size: 24px;
+        background: #3b82f6;
+        padding: 8px;
+        border-radius: 8px;
+        color: white;
+    }
+
+    .sidebar .logo-text h2 {
+        font-size: 16px;
+        margin: 0;
+        color: white;
+    }
+
+    .sidebar .menu {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 0 10px;
+    }
+
+    .sidebar .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 15px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #94a3b8;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .sidebar .menu-item:hover {
+        background-color: #1e293b;
+        color: white;
+    }
+
+    .sidebar .menu-item.active {
+        background-color: #3b82f6;
+        color: white;
+    }
+
+    .sidebar .menu-item .icon {
+        font-size: 18px;
+        width: 24px;
+        text-align: center;
+    }
+
+    .sidebar .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 20px;
+        border-top: 1px solid #1e293b;
+        margin-top: auto;
+    }
+
+    .sidebar .user-profile .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #3b82f6;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+    .sidebar .user-profile .user-info p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    .sidebar .user-profile .user-info .name {
+        color: white;
+        font-weight: 600;
+    }
+
+    .sidebar .user-profile .user-info .role {
+        color: #64748b;
+        font-size: 11px;
+    }
+</style>
+
+<div class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">💼</div>
+        <div class="logo-text">
+            <h2>HELLOJOB – SALE PORTAL</h2>
+        </div>
+    </div>
+    
+    <nav class="menu">
+        <a href="/sale/" class="menu-item" data-page="dashboard">
+            <span class="icon">📊</span> 
+            <span>Tổng quan</span>
+        </a>
+        <a href="/sale/my_leads" class="menu-item" data-page="my_leads">
+            <span class="icon">📋</span> 
+            <span>Lead của tôi</span>
+        </a>
+        <a href="/sale/candidates" class="menu-item" data-page="candidates">
+            <span class="icon">👥</span> 
+            <span>Ứng viên</span>
+        </a>
+        <a href="/sale/pipeline" class="menu-item" data-page="pipeline">
+            <span class="icon">📈</span> 
+            <span>Pipeline</span>
+        </a>
+        <a href="/sale/job_orders" class="menu-item" data-page="job_orders">
+            <span class="icon">📦</span> 
+            <span>Đơn hàng</span>
+        </a>
+        <a href="/sale/calendar" class="menu-item" data-page="calendar">
+            <span class="icon">📅</span> 
+            <span>Lịch hẹn</span>
+        </a>
+        <a href="/sale/tasks" class="menu-item" data-page="tasks">
+            <span class="icon">📝</span> 
+            <span>Công việc</span>
+        </a>
+        <a href="/sale/history" class="menu-item" data-page="history">
+            <span class="icon">🕒</span> 
+            <span>Lịch sử chăm sóc</span>
+        </a>
+        <a href="/sale/notifications" class="menu-item" data-page="notifications">
+            <span class="icon">🔔</span> 
+            <span>Thông báo</span>
+        </a>
+        <a href="/sale/profile" class="menu-item" data-page="profile">
+            <span class="icon">👤</span> 
+            <span>Tài khoản</span>
+        </a>
+    </nav>
+    
+    <div class="user-profile">
+        <div class="avatar">S</div>
+        <div class="user-info">
+            <p class="name">Sale</p>
+            <p class="role">Nhân viên Kinh doanh</p>
+        </div>
+    </div>
+</div>
