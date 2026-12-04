@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Pipeline</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- Nhúng SortableJS -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        .kanban-board { display: flex; gap: 20px; overflow-x: auto; padding-bottom: 20px; align-items: flex-start; }
+        .kanban-column { background-color: #f1f5f9; border-radius: 10px; min-width: 280px; width: 280px; padding: 15px; display: flex; flex-direction: column; }
+        .column-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; }
+        .column-header h3 { margin: 0; font-size: 14px; text-transform: uppercase; color: #475569; }
+        .count-badge { background: white; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; color: #64748b; border: 1px solid #cbd5e1; }
+        .kanban-items { min-height: 100px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; }
+        .kanban-card { background: white; border-radius: 8px; padding: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 4px solid #3b82f6; cursor: grab; }
+        .kanban-card .name { font-weight: 600; color: #1e293b; margin-bottom: 4px; font-size: 14px; }
+        .kanban-card .info { font-size: 12px; color: #64748b; }
+        
+        /* Màu viền cho từng cột */
+        .col-new { background-color: #e0f2fe !important; }
+        .col-contacted { background-color: #fef3c7 !important; }
+        .col-scheduled { background-color: #f3e8ff !important; }
+        .col-interviewed { background-color: #dbeafe !important; }
+        .col-offer { background-color: #dcfce7 !important; }
+        .col-hired { background-color: #d1fae5 !important; }
+        .col-rejected { background-color: #fee2e2 !important; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>📈 Pipeline Tư vấn</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Kéo thả ứng viên để cập nhật trạng thái tư vấn.</p>
+
+        <div class="kanban-board" id="kanbanBoard">
+            <!-- Các cột sẽ được JS sinh ra -->
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const saleName = currentUser ? currentUser.full_name : '';
+
+        const COLUMNS = [
+            { status: "Mới", class: "col-new" },
+            { status: "Đã liên hệ", class: "col-contacted" },
+            { status: "Hẹn phỏng vấn", class: "col-scheduled" },
+            { status: "Đã phỏng vấn", class: "col-interviewed" },
+            { status: "Offer", class: "col-offer" },
+            { status: "Đã tuyển", class: "col-hired" },
+            { status: "Từ chối", class: "col-rejected" }
+        ];
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!saleName) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+            loadPipeline();
+        });
+
+        function loadPipeline() {
+            fetch(`/api/sale/my-leads?sale_name=${encodeURIComponent(saleName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    renderKanban(data.data);
+                })
+                .catch(err => console.error("Lỗi tải pipeline:", err));
+        }
+
+        function renderKanban(candidates) {
+            const board = document.getElementById('kanbanBoard');
+            board.innerHTML = '';
+
+            COLUMNS.forEach(col => {
+                const columnDiv = document.createElement('div');
+                columnDiv.className = `kanban-column ${col.class}`;
+                columnDiv.innerHTML = `
+                    <div class="column-header">
+                        <h3>${col.status}</h3>
+                        <span class="count-badge">0</span>
+                    </div>
+                    <div class="kanban-items" data-status="${col.status}"></div>
+                `;
+                board.appendChild(columnDiv);
+
+                const itemsContainer = columnDiv.querySelector('.kanban-items');
+                const filtered = candidates.filter(c => c.status === col.status);
+                columnDiv.querySelector('.count-badge').innerText = filtered.length;
+
+                filtered.forEach(c => {
+                    const card = document.createElement('div');
+                    card.className = 'kanban-card';
+                    card.setAttribute('data-id', c.id);
+                    card.innerHTML = `
+                        <div class="name">${c.nguoi_gui || 'N/A'}</div>
+                        <div class="info">${c.nganh_nghe || 'N/A'} - ${c.dia_diem || 'N/A'}</div>
+                    `;
+                    itemsContainer.appendChild(card);
+                });
+
+                // Kích hoạt kéo thả
+                new Sortable(itemsContainer, {
+                    group: 'kanban',
+                    animation: 150,
+                    ghostClass: 'sortable-ghost',
+                    onEnd: function(evt) {
+                        const candidateId = evt.item.getAttribute('data-id');
+                        const newStatus = evt.to.getAttribute('data-status');
+                        const oldStatus = evt.from.getAttribute('data-status');
+                        if (newStatus === oldStatus) return;
+
+                        updateStatus(candidateId, newStatus);
+                        updateCounts();
+                    }
+                });
+            });
+        }
+
+        function updateCounts() {
+            document.querySelectorAll('.kanban-column').forEach(col => {
+                const count = col.querySelectorAll('.kanban-card').length;
+                col.querySelector('.count-badge').innerText = count;
+            });
+        }
+
+        function updateStatus(candidateId, newStatus) {
+            fetch('/api/update-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ candidate_id: parseInt(candidateId), new_status: newStatus })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status !== 'success') {
+                    alert("Có lỗi xảy ra khi cập nhật trạng thái!");
+                    loadPipeline();
+                }
+            })
+            .catch(err => {
+                alert("Không thể kết nối đến server!");
+                loadPipeline();
+            });
+        }
+    </script>
+</body>
+</html>
