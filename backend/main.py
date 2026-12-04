@@ -721,6 +721,23 @@ class UpdateSystemSettingsRequest(BaseModel):
     smtp_username: str = None
     smtp_password: str = None
 
+@app.get("/api/sale/appointments")
+def get_sale_appointments(sale_name: str = Query(...)):
+    """Lấy danh sách lịch hẹn của một Sale cụ thể"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT a.id, a.title, a.appointment_date, a.note, a.status, a.candidate_id, c.nguoi_gui 
+        FROM appointments a
+        JOIN candidates c ON a.candidate_id = c.id
+        WHERE c.assigned_to = ?
+        ORDER BY a.appointment_date ASC
+    """, (sale_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
 @app.post("/api/admin/update-system-settings")
 def update_system_settings(payload: UpdateSystemSettingsRequest):
     """Cập nhật cấu hình hệ thống"""
@@ -928,6 +945,22 @@ def read_sale_dashboard(request: Request):
 @app.get("/sale/my_leads", response_class=HTMLResponse)
 def read_sale_my_leads(request: Request):
     return sale_templates.TemplateResponse(request=request, name="my_leads.html", context={})
+
+@app.get("/sale/candidates", response_class=HTMLResponse)
+def read_sale_candidates(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="candidates.html", context={})
+
+@app.get("/sale/pipeline", response_class=HTMLResponse)
+def read_sale_pipeline(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="pipeline.html", context={})
+
+@app.get("/sale/job_orders", response_class=HTMLResponse)
+def read_sale_job_orders(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="job_orders.html", context={})
+
+@app.get("/sale/calendar", response_class=HTMLResponse)
+def read_sale_calendar(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="calendar.html", context={})
 
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
