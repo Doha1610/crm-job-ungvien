@@ -240,3 +240,62 @@ td select {
 .badge-interview { background: #f3e8ff; color: #6b21a8; }
 .badge-hired { background: #dcfce7; color: #166534; }
 .badge-rejected { background: #fee2e2; color: #991b1b; }
+
+/* --- CSS TÙY CHỈNH CHO SIDEBAR SALE --- */
+
+/* Thu gọn chiều rộng sidebar */
+.sidebar {
+    width: 250px !important; /* Hoặc 260px tùy ý */
+    padding: 20px 10px !important;
+}
+
+/* Căn chỉnh lại các mục menu */
+.menu-item {
+    display: flex !important;
+    align-items: center !important;
+    padding: 10px 15px !important;
+    margin-bottom: 4px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    color: #cbd5e1 !important;
+    text-decoration: none !important;
+    transition: all 0.2s !important;
+}
+
+/* Chỉnh lại icon */
+.menu-item .icon {
+    margin-right: 12px !important;
+    font-size: 18px !important;
+    width: 24px !important;
+    text-align: center !important;
+}
+
+/* Hiệu ứng hover và active */
+.menu-item:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: white !important;
+}
+
+.menu-item.active {
+    background: #3b82f6 !important;
+    color: white !important;
+}
+
+/* Chỉnh lại logo */
+.logo {
+    padding: 0 15px 20px 15px !important;
+    border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+    margin-bottom: 15px !important;
+}
+
+.logo h2 {
+    font-size: 16px !important;
+    margin: 0 !important;
+}
+
+/* Phần user profile dưới cùng */
+.user-profile {
+    padding: 15px !important;
+    border-top: 1px solid rgba(255,255,255,0.1) !important;
+    margin-top: auto !important;
+}
