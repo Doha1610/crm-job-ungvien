@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Tài khoản cá nhân</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .profile-container { max-width: 600px; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; color: #475569; margin-bottom: 8px; }
+        .form-group input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .btn-save { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-save:hover { background: #2563eb; }
+        .divider { border-top: 1px solid #e2e8f0; margin: 30px 0; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>👤 Tài khoản cá nhân</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Xem và cập nhật thông tin cá nhân của bạn.</p>
+
+        <div class="profile-container">
+            <form id="profileForm">
+                <!-- Phần 1: Thông tin cơ bản -->
+                <div class="form-group">
+                    <label>Tên đăng nhập</label>
+                    <input type="text" id="username" readonly style="background: #f8fafc; cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label>Họ và tên</label>
+                    <input type="text" id="fullName" placeholder="Nhập họ tên...">
+                </div>
+
+                <div class="divider"></div>
+
+                <!-- Phần 2: Đổi mật khẩu -->
+                <h3 style="margin-bottom: 15px; color: #1e293b;">🔑 Đổi mật khẩu</h3>
+                <div class="form-group">
+                    <label>Mật khẩu hiện tại</label>
+                    <input type="password" id="currentPassword" placeholder="Nhập mật khẩu hiện tại...">
+                </div>
+                <div class="form-group">
+                    <label>Mật khẩu mới</label>
+                    <input type="password" id="newPassword" placeholder="Nhập mật khẩu mới...">
+                </div>
+                <div class="form-group">
+                    <label>Xác nhận mật khẩu mới</label>
+                    <input type="password" id="confirmPassword" placeholder="Nhập lại mật khẩu mới...">
+                </div>
+
+                <button type="button" class="btn-save" onclick="saveProfile()">💾 Lưu thay đổi</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!currentUser) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+            // Điền thông tin hiện tại vào form
+            document.getElementById('username').value = currentUser.username;
+            document.getElementById('fullName').value = currentUser.full_name;
+        });
+
+        function saveProfile() {
+            const username = document.getElementById('username').value;
+            const fullName = document.getElementById('fullName').value.trim();
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (!fullName) {
+                alert("Vui lòng nhập họ tên!");
+                return;
+            }
+
+            // Kiểm tra xác nhận mật khẩu
+            if (newPassword && newPassword !== confirmPassword) {
+                alert("Mật khẩu xác nhận không khớp!");
+                return;
+            }
+
+            const payload = {
+                username: username,
+                full_name: fullName,
+                current_password: currentPassword || null,
+                new_password: newPassword || null
+            };
+
+            fetch('/api/sale/update-profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Cập nhật thông tin thành công!");
+                    // Cập nhật lại localStorage nếu đổi tên
+                    currentUser.full_name = fullName;
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    
+                    // Xóa trắng các ô mật khẩu
+                    document.getElementById('currentPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+    </script>
+</body>
+</html>
