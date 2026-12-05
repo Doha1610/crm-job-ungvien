@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Lịch sử chăm sóc</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .timeline-container { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .timeline { position: relative; padding-left: 30px; margin-top: 20px; }
+        .timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
+        .timeline-item { position: relative; margin-bottom: 25px; }
+        .timeline-icon { position: absolute; left: -30px; width: 36px; height: 36px; border-radius: 50%; background: #3b82f6; color: white; display: flex; align-items: center; justify-content: center; font-size: 16px; z-index: 1; border: 3px solid white; }
+        .timeline-content { background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .timeline-content .candidate-name { font-weight: 700; color: #1e293b; margin-bottom: 5px; font-size: 15px; }
+        .timeline-content .action-text { color: #475569; font-size: 14px; margin-bottom: 5px; }
+        .timeline-content .time { color: #94a3b8; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>🕒 Lịch sử chăm sóc</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Nhật ký tương tác với tất cả ứng viên bạn đang phụ trách.</p>
+
+        <div class="timeline-container">
+            <div class="timeline" id="historyTimeline">
+                <!-- Dữ liệu sẽ được JS đổ vào đây -->
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const saleName = currentUser ? currentUser.full_name : '';
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!saleName) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+            loadHistory();
+        });
+
+        function loadHistory() {
+            fetch(`/api/sale/history?sale_name=${encodeURIComponent(saleName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const timeline = document.getElementById('historyTimeline');
+                    timeline.innerHTML = '';
+                    if(data.data.length === 0) {
+                        timeline.innerHTML = '<p style="color: #94a3b8; text-align: center;">Chưa có lịch sử chăm sóc nào.</p>';
+                        return;
+                    }
+                    data.data.forEach(item => {
+                        // Xác định icon dựa trên hành động
+                        let icon = '📝';
+                        if (item.action.includes('gọi') || item.action.includes('Đổi trạng thái')) icon = '📞';
+                        if (item.action.includes('thông tin')) icon = '💬';
+                        if (item.action.includes('Hẹn')) icon = '📅';
+                        if (item.action.includes('Tạo mới')) icon = '✨';
+
+                        const div = document.createElement('div');
+                        div.className = 'timeline-item';
+                        div.innerHTML = `
+                            <div class="timeline-icon">${icon}</div>
+                            <div class="timeline-content">
+                                <div class="candidate-name">${item.nguoi_gui || 'N/A'}</div>
+                                <div class="action-text"><strong>${item.action}:</strong> ${item.new_value || ''}</div>
+                                <div class="time">${new Date(item.created_at).toLocaleString('vi-VN')}</div>
+                            </div>
+                        `;
+                        timeline.appendChild(div);
+                    });
+                })
+                .catch(err => console.error("Lỗi tải lịch sử:", err));
+        }
+    </script>
+</body>
+</html>
