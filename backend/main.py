@@ -738,6 +738,165 @@ def get_sale_appointments(sale_name: str = Query(...)):
     conn.close()
     return {"data": results}
 
+# ==========================================
+# API CÔNG VIỆC (TASKS) CHO SALE
+# ==========================================
+
+@app.get("/api/sale/tasks")
+def get_sale_tasks(sale_name: str = Query(...)):
+    """Lấy danh sách công việc của Sale"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT * FROM tasks WHERE sale_name = ? ORDER BY due_date ASC", (sale_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+class NewTask(BaseModel):
+    sale_name: str
+    title: str
+    description: str = None
+    due_date: str = None
+
+@app.get("/api/sale/history")
+def get_sale_history(sale_name: str = Query(...)):
+    """Lấy lịch sử tương tác của tất cả ứng viên do Sale phụ trách"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT i.id, i.candidate_id, i.action, i.old_value, i.new_value, i.created_at,
+               c.nguoi_gui
+        FROM interaction_log i
+        JOIN candidates c ON i.candidate_id = c.id
+        WHERE c.assigned_to = ?
+        ORDER BY i.created_at DESC
+    """, (sale_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+# ==========================================
+# API THÔNG BÁO (NOTIFICATIONS) CHO SALE
+# ==========================================
+
+@app.get("/api/sale/notifications")
+def get_sale_notifications(user_name: str = Query(...)):
+    """Lấy danh sách thông báo của Sale"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT * FROM notifications WHERE user_name = ? ORDER BY created_at DESC", (user_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+# ==========================================
+# API TÀI KHOẢN CÁ NHÂN (PROFILE)
+# ==========================================
+
+class UpdateProfileRequest(BaseModel):
+    username: str
+    full_name: str
+    current_password: str = None
+    new_password: str = None
+
+@app.post("/api/sale/update-profile")
+def update_profile(payload: UpdateProfileRequest):
+    """Cập nhật thông tin cá nhân và đổi mật khẩu"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # 1. Cập nhật họ tên
+        c.execute("UPDATE users SET full_name = ? WHERE username = ?", (payload.full_name, payload.username))
+        
+        # 2. Nếu có yêu cầu đổi mật khẩu
+        if payload.new_password:
+            if not payload.current_password:
+                conn.close()
+                return {"status": "error", "message": "Vui lòng nhập mật khẩu hiện tại!"}
+            
+            # Kiểm tra mật khẩu cũ
+            hashed_current = database.hash_password(payload.current_password)
+            c.execute("SELECT id FROM users WHERE username = ? AND password = ?", (payload.username, hashed_current))
+            if not c.fetchone():
+                conn.close()
+                return {"status": "error", "message": "Mật khẩu hiện tại không đúng!"}
+            
+            # Cập nhật mật khẩu mới
+            hashed_new = database.hash_password(payload.new_password)
+            c.execute("UPDATE users SET password = ? WHERE username = ?", (hashed_new, payload.username))
+        
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật thông tin thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/sale/mark-notification-read/{notification_id}")
+def mark_notification_read(notification_id: int):
+    """Đánh dấu thông báo đã đọc"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("UPDATE notifications SET is_read = 1 WHERE id = ?", (notification_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Đã đánh dấu đã đọc"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/sale/add-task")
+def add_task(payload: NewTask):
+    """Thêm công việc mới"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("""
+            INSERT INTO tasks (sale_name, title, description, due_date)
+            VALUES (?, ?, ?, ?)
+        """, (payload.sale_name, payload.title, payload.description, payload.due_date))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Thêm công việc thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/sale/toggle-task/{task_id}")
+def toggle_task(task_id: int):
+    """Đánh dấu hoàn thành / chưa hoàn thành"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT status FROM tasks WHERE id = ?", (task_id,))
+        task = c.fetchone()
+        if not task:
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy công việc!"}
+        
+        new_status = 'Đã xong' if task[0] == 'Chưa xong' else 'Chưa xong'
+        c.execute("UPDATE tasks SET status = ? WHERE id = ?", (new_status, task_id))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.delete("/api/sale/delete-task/{task_id}")
+def delete_task(task_id: int):
+    """Xóa công việc"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Xóa công việc thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 @app.post("/api/admin/update-system-settings")
 def update_system_settings(payload: UpdateSystemSettingsRequest):
     """Cập nhật cấu hình hệ thống"""
@@ -962,6 +1121,22 @@ def read_sale_job_orders(request: Request):
 def read_sale_calendar(request: Request):
     return sale_templates.TemplateResponse(request=request, name="calendar.html", context={})
 
+@app.get("/sale/tasks", response_class=HTMLResponse)
+def read_sale_tasks(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="tasks.html", context={})
+
+@app.get("/sale/history", response_class=HTMLResponse)
+def read_sale_history(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="history.html", context={})
+
+@app.get("/sale/notifications", response_class=HTMLResponse)
+def read_sale_notifications(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="notifications.html", context={})
+
+
+@app.get("/sale/profile", response_class=HTMLResponse)
+def read_sale_profile(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="profile.html", context={})
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
