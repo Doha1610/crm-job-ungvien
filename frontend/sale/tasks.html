@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Công việc</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .task-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-done { background: #dcfce7; color: #166534; text-decoration: line-through; }
+        .badge-pending { background: #fef3c7; color: #92400e; }
+        
+        /* Modal CSS */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 450px; padding: 24px; border-radius: 12px; position: relative; }
+        .modal-close { position: absolute; top: 15px; right: 20px; border: none; background: none; font-size: 24px; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 5px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>📝 Công việc của tôi</h1>
+            <button onclick="openTaskModal()" class="btn-primary">➕ Thêm công việc</button>
+        </div>
+
+        <div class="task-container">
+            <table id="taskTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Tiêu đề</th>
+                        <th>Mô tả</th>
+                        <th>Hạn chót</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Dữ liệu sẽ được JS đổ vào đây -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM CÔNG VIỆC -->
+    <div class="modal-overlay" id="taskModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeTaskModal()">&times;</button>
+            <h2 style="margin-top: 0;">➕ Thêm Công việc</h2>
+            
+            <div class="form-group">
+                <label>Tiêu đề</label>
+                <input type="text" id="taskTitle" placeholder="VD: Gọi điện cho ứng viên A">
+            </div>
+            <div class="form-group">
+                <label>Mô tả (tùy chọn)</label>
+                <textarea id="taskDesc" placeholder="Ghi chú thêm..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Hạn chót</label>
+                <input type="datetime-local" id="taskDueDate">
+            </div>
+            
+            <button onclick="submitTask()" style="width: 100%; padding: 12px; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+                💾 Lưu Công việc
+            </button>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const saleName = currentUser ? currentUser.full_name : '';
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!saleName) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+            loadTasks();
+        });
+
+        function loadTasks() {
+            fetch(`/api/sale/tasks?sale_name=${encodeURIComponent(saleName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#taskTable tbody');
+                    tbody.innerHTML = '';
+                    if(data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Chưa có công việc nào.</td></tr>';
+                        return;
+                    }
+                    data.data.forEach((task, index) => {
+                        const isDone = task.status === 'Đã xong';
+                        const statusBadge = isDone 
+                            ? `<span class="badge badge-done">Đã xong</span>` 
+                            : `<span class="badge badge-pending">Chưa xong</span>`;
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${index + 1}</td>
+                            <td><strong>${task.title}</strong></td>
+                            <td>${task.description || 'N/A'}</td>
+                            <td>${task.due_date ? new Date(task.due_date).toLocaleString('vi-VN') : 'N/A'}</td>
+                            <td>${statusBadge}</td>
+                            <td>
+                                <button onclick="toggleTask(${task.id})" style="padding: 4px 8px; background: ${isDone ? '#f59e0b' : '#10b981'}; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                                    ${isDone ? 'Hoàn tác' : 'Hoàn thành'}
+                                </button>
+                                <button onclick="deleteTask(${task.id})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Xóa</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                })
+                .catch(err => console.error("Lỗi tải công việc:", err));
+        }
+
+        function openTaskModal() { document.getElementById('taskModal').style.display = 'flex'; }
+        function closeTaskModal() { document.getElementById('taskModal').style.display = 'none'; }
+
+        function submitTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            if (!title) { alert("Vui lòng nhập tiêu đề công việc!"); return; }
+
+            const payload = {
+                sale_name: saleName,
+                title: title,
+                description: document.getElementById('taskDesc').value,
+                due_date: document.getElementById('taskDueDate').value
+            };
+
+            fetch('/api/sale/add-task', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đã thêm công việc!");
+                    closeTaskModal();
+                    loadTasks();
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+
+        function toggleTask(taskId) {
+            fetch(`/api/sale/toggle-task/${taskId}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        loadTasks();
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                });
+        }
+
+        function deleteTask(taskId) {
+            if (!confirm("Bạn có chắc muốn xóa công việc này?")) return;
+            fetch(`/api/sale/delete-task/${taskId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        loadTasks();
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
