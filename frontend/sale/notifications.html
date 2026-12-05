@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob Sale - Thông báo</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .notification-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .notification-item { display: flex; align-items: flex-start; gap: 15px; padding: 15px; border-bottom: 1px solid #e2e8f0; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-icon { width: 40px; height: 40px; border-radius: 50%; background: #e0f2fe; color: #0369a1; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+        .notification-content { flex: 1; }
+        .notification-title { font-weight: 600; color: #1e293b; margin-bottom: 4px; }
+        .notification-text { font-size: 13px; color: #64748b; margin-bottom: 5px; }
+        .notification-time { font-size: 11px; color: #94a3b8; }
+        .unread { background: #f0f9ff; }
+        .btn-mark-read { padding: 4px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="container">
+        <h1>🔔 Thông báo</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Các cập nhật mới nhất về Lead và lịch hẹn của bạn.</p>
+
+        <div class="notification-container" id="notificationList">
+            <!-- Dữ liệu sẽ được JS đổ vào đây -->
+        </div>
+    </div>
+
+    <script src="../js/sidebar_sale.js"></script>
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        const saleName = currentUser ? currentUser.full_name : '';
+
+        document.addEventListener("DOMContentLoaded", function() {
+            if (!saleName) {
+                alert("Vui lòng đăng nhập!");
+                window.location.href = '/login';
+                return;
+            }
+            loadNotifications();
+        });
+
+        function loadNotifications() {
+            fetch(`/api/sale/notifications?user_name=${encodeURIComponent(saleName)}`)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('notificationList');
+                    container.innerHTML = '';
+                    if(data.data.length === 0) {
+                        container.innerHTML = '<p style="text-align: center; color: #94a3b8; padding: 20px;">Chưa có thông báo nào.</p>';
+                        return;
+                    }
+                    data.data.forEach(notif => {
+                        const isUnread = notif.is_read === 0;
+                        const div = document.createElement('div');
+                        div.className = `notification-item ${isUnread ? 'unread' : ''}`;
+                        div.innerHTML = `
+                            <div class="notification-icon">${isUnread ? '🔔' : '📭'}</div>
+                            <div class="notification-content">
+                                <div class="notification-title">${notif.title}</div>
+                                <div class="notification-text">${notif.content || ''}</div>
+                                <div class="notification-time">${new Date(notif.created_at).toLocaleString('vi-VN')}</div>
+                            </div>
+                            ${isUnread ? `<button class="btn-mark-read" onclick="markRead(${notif.id})">Đánh dấu đã đọc</button>` : ''}
+                        `;
+                        container.appendChild(div);
+                    });
+                })
+                .catch(err => console.error("Lỗi tải thông báo:", err));
+        }
+
+        function markRead(notificationId) {
+            fetch(`/api/sale/mark-notification-read/${notificationId}`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        loadNotifications();
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
