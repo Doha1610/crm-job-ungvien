@@ -924,6 +924,56 @@ def update_system_settings(payload: UpdateSystemSettingsRequest):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+
+# ==========================================
+# API GỬI EMAIL (SMTP)
+# ==========================================
+
+class SendEmailRequest(BaseModel):
+    to_email: str
+    subject: str
+    body: str
+
+@app.post("/api/admin/send-email")
+def send_email(payload: SendEmailRequest):
+    """Gửi email test (sử dụng cấu hình SMTP trong Settings)"""
+    try:
+        # 1. Lấy cấu hình SMTP từ Database
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT key, value FROM settings WHERE key IN ('smtp_server', 'smtp_port', 'smtp_username', 'smtp_password')")
+        settings = dict(c.fetchall())
+        conn.close()
+        
+        smtp_server = settings.get('smtp_server', 'smtp.gmail.com')
+        smtp_port = int(settings.get('smtp_port', 587))
+        smtp_username = settings.get('smtp_username', '')
+        smtp_password = settings.get('smtp_password', '')
+        
+        if not smtp_username or not smtp_password:
+            return {"status": "error", "message": "Chưa cấu hình tài khoản SMTP trong Cài đặt Hệ thống!"}
+        
+        # 2. Tạo nội dung email
+        msg = MIMEMultipart()
+        msg['From'] = smtp_username
+        msg['To'] = payload.to_email
+        msg['Subject'] = payload.subject
+        msg.attach(MIMEText(payload.body, 'plain', 'utf-8'))
+        
+        # 3. Kết nối SMTP và gửi
+        server = smtplib.SMTP(smtp_server, smtp_port)
+        server.starttls()  # Bật bảo mật TLS
+        server.login(smtp_username, smtp_password)
+        server.send_message(msg)
+        server.quit()
+        
+        return {"status": "success", "message": f"Đã gửi email thành công đến {payload.to_email}"}
+    except Exception as e:
+        return {"status": "error", "message": f"Lỗi gửi email: {str(e)}"}
+    
 @app.post("/api/admin/add-automation-rule")
 def add_automation_rule(payload: NewAutomationRule):
     """Thêm quy tắc tự động hóa mới"""
@@ -1094,7 +1144,7 @@ def read_admin_data_management(request: Request):
 def read_admin_settings(request: Request):
     return admin_templates.TemplateResponse(request=request, name="settings.html", context={})
 
-# Cấu hình template cho Sale
+# Cấu hình template cho Sale.
 sale_templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "sale"))
 
 @app.get("/sale/", response_class=HTMLResponse)
