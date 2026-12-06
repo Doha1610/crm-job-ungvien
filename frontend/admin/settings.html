@@ -9,9 +9,11 @@
         .setting-container h3 { margin-top: 0; color: #1e293b; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-weight: 600; color: #475569; margin-bottom: 5px; font-size: 13px; }
-        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
         .btn-save { padding: 12px 24px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
         .btn-save:hover { background: #2563eb; }
+        .btn-test { background: #10b981; }
+        .btn-test:hover { background: #059669; }
     </style>
 </head>
 <body>
@@ -60,6 +62,25 @@
             </div>
             <button class="btn-save" onclick="saveSystemSettings()">💾 Lưu Cấu hình Hệ thống</button>
         </div>
+
+        <!-- Phần 3: Gửi thử Email -->
+        <div class="setting-container">
+            <h3>🧪 Gửi thử Email</h3>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">Kiểm tra xem cấu hình SMTP đã đúng chưa.</p>
+            <div class="form-group">
+                <label>Email người nhận (Test)</label>
+                <input type="email" id="testEmailTo" placeholder="your-email@gmail.com">
+            </div>
+            <div class="form-group">
+                <label>Tiêu đề</label>
+                <input type="text" id="testEmailSubject" value="Test Email từ HelloJob CRM">
+            </div>
+            <div class="form-group">
+                <label>Nội dung</label>
+                <textarea id="testEmailBody" style="height: 80px;">Chúc mừng bạn đã cấu hình thành công!</textarea>
+            </div>
+            <button class="btn-save btn-test" onclick="sendTestEmail()">📧 Gửi thử Email</button>
+        </div>
     </div>
 
     <script src="../js/sidebar_admin.js"></script>
@@ -106,6 +127,32 @@
                     alert("✅ Đã lưu cấu hình hệ thống!");
                 } else {
                     alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+
+        function sendTestEmail() {
+            const toEmail = document.getElementById('testEmailTo').value.trim();
+            const subject = document.getElementById('testEmailSubject').value.trim();
+            const body = document.getElementById('testEmailBody').value.trim();
+
+            if (!toEmail || !subject || !body) {
+                alert("Vui lòng điền đầy đủ thông tin!");
+                return;
+            }
+
+            fetch('/api/admin/send-email', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ to_email: toEmail, subject: subject, body: body })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ " + data.message);
+                } else {
+                    alert("❌ Lỗi: " + data.message);
                 }
             })
             .catch(err => alert("Lỗi kết nối server!"));
