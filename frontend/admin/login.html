@@ -3,30 +3,187 @@
 <head>
     <meta charset="UTF-8">
     <title>HelloJob - Đăng nhập</title>
-    <link rel="stylesheet" href="../css/style.css">
+    <!-- Nhúng FontAwesome để lấy icon User và Ổ khóa -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        body { display: flex; justify-content: center; align-items: center; height: 100vh; background: #f1f5f9; margin: 0; }
-        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 350px; }
-        .login-box h2 { text-align: center; color: #1e293b; margin-bottom: 20px; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 5px; }
-        .form-group input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
-        .btn-login { width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-        .btn-login:hover { background: #2563eb; }
+        /* ===== RESET & BASE ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            height: 100vh; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #1a1a2e; /* Màu nền tối dự phòng */
+        }
+
+        /* ===== BACKGROUND IMAGE ===== */
+        .bg-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Đường dẫn ảnh nền - Đảm bảo file này nằm cùng thư mục với login.html */
+            background-image: url('/admin/login-bg.jpg'); 
+
+            background-size: cover;
+            background-position: center;
+            z-index: -1;
+        }
+
+        /* ===== LOGIN CONTAINER (GLASSMORPHISM) ===== */
+        .login-container {
+            width: 400px;
+            padding: 50px 40px;
+            /* Hiệu ứng kính mờ */
+            background: rgba(255, 255, 255, 0.1); 
+            backdrop-filter: blur(10px); 
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            color: white;
+            text-align: center;
+        }
+
+        .login-container h2 {
+            font-size: 32px;
+            margin-bottom: 30px;
+            font-weight: 700;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Style cho các ô input */
+        .input-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .input-box input {
+            width: 100%;
+            padding: 15px 45px 15px 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px; /* Bo tròn */
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-box input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .input-box input:focus {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Icon nằm bên phải ô input */
+        .input-box i {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 16px;
+        }
+
+        /* Phần Remember me & Forgot password */
+        .options {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 25px;
+            padding: 0 10px;
+        }
+
+        .options label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .options a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .options a:hover {
+            text-decoration: underline;
+        }
+
+        /* Nút Đăng nhập */
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: white; /* Nút màu trắng giống ảnh mẫu */
+            color: #333;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-login:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        /* Link Đăng ký */
+        .register-link {
+            margin-top: 25px;
+            font-size: 14px;
+        }
+
+        .register-link a {
+            color: white;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
-    <div class="login-box">
-        <h2>🔐 Đăng nhập HelloJob</h2>
-        <div class="form-group">
-            <label>Tên đăng nhập</label>
-            <input type="text" id="username" placeholder="admin">
-        </div>
-        <div class="form-group">
-            <label>Mật khẩu</label>
-            <input type="password" id="password" placeholder="admin123">
-        </div>
-        <button class="btn-login" onclick="login()">Đăng nhập</button>
+    <!-- Ảnh nền phía sau -->
+    <div class="bg-image"></div>
+
+    <!-- Khung đăng nhập ở giữa -->
+    <div class="login-container">
+        <h2>Login</h2>
+
+        <form onsubmit="event.preventDefault(); login();">
+            <div class="input-box">
+                <input type="text" id="username" placeholder="Nhập tên đăng nhập...">
+                <i class="fas fa-user"></i>
+            </div>
+            
+            <div class="input-box">
+                <input type="password" id="password" placeholder="Nhập mật khẩu...">
+                <i class="fas fa-lock"></i>
+            </div>
+
+            <div class="options">
+                <label><input type="checkbox" style="margin-right: 5px;"> Remember me</label>
+                <a href="#">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn-login">Login</button>
+        </form>
+
+        <div class="register-link">
+    Don't have an account? <a href="/register">Register</a>
+</div>
     </div>
 
     <script>
@@ -47,14 +204,14 @@
             .then(res => res.json())
             .then(data => {
                 if (data.status === 'success') {
-                    // Lưu thông tin đăng nhập vào localStorage
                     localStorage.setItem('currentUser', JSON.stringify(data.data));
                     
-                    // Chuyển hướng dựa theo vai trò
                     if (data.data.role === 'admin') {
                         window.location.href = '/admin/';
+                    } else if (data.data.role === 'sale') {
+                        window.location.href = '/sale/';
                     } else {
-                        window.location.href = '/hr/'; // Tạm thời
+                        window.location.href = '/hr/';
                     }
                 } else {
                     alert("❌ " + data.message);
