@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob - Giải pháp Tuyển dụng Nhật Bản</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+
+        /* ===== HERO SECTION ===== */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 80px 10%;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+            min-height: 85vh;
+        }
+        .hero-content { max-width: 55%; }
+        .hero-content h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            line-height: 1.2;
+            font-weight: 700;
+        }
+        .hero-content h1 span { color: #3b82f6; }
+        .hero-content p {
+            font-size: 18px;
+            color: #94a3b8;
+            margin-bottom: 35px;
+            max-width: 90%;
+        }
+        .btn-group { display: flex; gap: 15px; flex-wrap: wrap; }
+        .btn-primary {
+            padding: 14px 32px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-outline {
+            padding: 14px 32px;
+            background: transparent;
+            color: white;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: background 0.2s;
+        }
+        .btn-outline:hover { background: rgba(59, 130, 246, 0.1); }
+        
+        /* ===== HERO IMAGE ===== */
+        .hero-image {
+            width: 45%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .hero-image img {
+            width: 100%;
+            max-width: 550px;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            object-fit: cover;
+            border: 4px solid rgba(255,255,255,0.1);
+        }
+
+        /* ===== FEATURES SECTION ===== */
+        .features { padding: 80px 10%; text-align: center; }
+        .features h2 {
+            font-size: 36px;
+            margin-bottom: 50px;
+            color: #1e293b;
+            font-weight: 700;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+        .feature-card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            text-align: left;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e2e8f0;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+        }
+        .feature-icon { font-size: 40px; margin-bottom: 15px; }
+        .feature-card h3 { margin: 0 0 10px 0; color: #1e293b; font-size: 18px; }
+        .feature-card p { color: #64748b; font-size: 14px; line-height: 1.6; }
+
+        /* ===== FOOTER ===== */
+        footer {
+            text-align: center;
+            padding: 30px;
+            background: #0f172a;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 968px) {
+            .hero { flex-direction: column; text-align: center; padding: 60px 5%; }
+            .hero-content { max-width: 100%; }
+            .hero-content h1 { font-size: 32px; }
+            .hero-content p { max-width: 100%; }
+            .btn-group { justify-content: center; }
+            .hero-image { width: 100%; margin-top: 40px; }
+            .hero-image img { max-width: 80%; }
+            .features-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <!-- HERO SECTION -->
+    <div class="hero">
+        <div class="hero-content">
+            <h1>Giải pháp Tuyển dụng Nhật Bản <br><span>Thông minh & Tự động</span></h1>
+            <p>HelloJob CRM giúp bạn quản lý ứng viên, đơn hàng và quy trình tuyển dụng một cách chuyên nghiệp. Tự động hóa từ khâu tìm kiếm đến khi ứng viên nhận việc.</p>
+            <div class="btn-group">
+                <a href="/login" class="btn-primary">Đăng nhập ngay</a>
+                <a href="#features" class="btn-outline">Tìm hiểu thêm</a>
+            </div>
+        </div>
+        <div class="hero-image">
+            <!-- ẢNH ĐƯỢC CHÈN VÀO ĐÂY -->
+           <img src="anh nhat ban.png" alt="Nhật Bản - Núi Phú Sĩ">
+        </div>
+    </div>
+
+    <!-- FEATURES SECTION -->
+    <div class="features" id="features">
+        <h2>Tại sao chọn HelloJob?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <h3>AI Matching</h3>
+                <p>Tự động ghép ứng viên phù hợp với đơn hàng dựa trên kỹ năng, kinh nghiệm và nguyện vọng.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Quản lý tập trung</h3>
+                <p>Tất cả ứng viên, đơn hàng, lịch hẹn và lịch sử chăm sóc được quản lý trên một nền tảng duy nhất.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚙️</div>
+                <h3>Tự động hóa</h3>
+                <p>Gửi email, nhắc lịch phỏng vấn, cập nhật trạng thái tự động, giúp tiết kiệm thời gian cho HR và Sale.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📅</div>
+                <h3>Lịch hẹn thông minh</h3>
+                <p>Quản lý lịch phỏng vấn, nhắc nhở trước giờ hẹn, tránh trùng lặp và bỏ sót.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>Báo cáo trực quan</h3>
+                <p>Biểu đồ thống kê hiệu suất làm việc của nhân viên, tỷ lệ chuyển đổi ứng viên.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3>Bảo mật cao</h3>
+                <p>Phân quyền rõ ràng (Admin/Sale/HR), đảm bảo dữ liệu ứng viên được bảo vệ an toàn.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <p>© 2024 HelloJob CRM. Giải pháp Tuyển dụng Nhật Bản.</p>
+    </footer>
+</body>
+</html>
