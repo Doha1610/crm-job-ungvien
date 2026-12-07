@@ -213,8 +213,10 @@ def delete_job_order(job_id: int):
 # ==========================================
 
 @app.get("/", response_class=HTMLResponse)
-def read_dashboard(request: Request):
-    return RedirectResponse(url="/hr/", status_code=307)
+def read_landing_page(request: Request):
+    # Trỏ về trang landing.html ở gốc frontend
+    root_templates = Jinja2Templates(directory=FRONTEND_DIR)
+    return root_templates.TemplateResponse(request=request, name="landing.html", context={})
 
 @app.get("/hr/", response_class=HTMLResponse)
 def read_hr_dashboard(request: Request):
@@ -396,6 +398,38 @@ def read_admin_dashboard(request: Request):
     # Tạm thời trả về trang login nếu chưa có dashboard, hoặc tạo file index.html trong admin/
     return admin_templates.TemplateResponse(request=request, name="index.html", context={})
 
+class RegisterRequest(BaseModel):
+    username: str
+    password: str
+    full_name: str
+    role: str = "hr" # Mặc định là HR nếu không truyền
+
+@app.post("/api/register")
+def register(payload: RegisterRequest):
+    """API đăng ký tài khoản mới"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra username đã tồn tại chưa
+        c.execute("SELECT id FROM users WHERE username = ?", (payload.username,))
+        if c.fetchone():
+            conn.close()
+            return {"status": "error", "message": "Tên đăng nhập đã tồn tại!"}
+        
+        # Mã hóa mật khẩu
+        hashed_pass = database.hash_password(payload.password)
+        
+        # Thêm user mới
+        c.execute("""
+            INSERT INTO users (username, password, full_name, role)
+            VALUES (?, ?, ?, ?)
+        """, (payload.username, hashed_pass, payload.full_name, payload.role))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Đăng ký tài khoản thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 # ==========================================
 # API THỐNG KÊ CHO ADMIN
 # ==========================================
@@ -1183,6 +1217,9 @@ def read_sale_history(request: Request):
 def read_sale_notifications(request: Request):
     return sale_templates.TemplateResponse(request=request, name="notifications.html", context={})
 
+@app.get("/register", response_class=HTMLResponse)
+def read_register_page(request: Request):
+    return admin_templates.TemplateResponse(request=request, name="register.html", context={})
 
 @app.get("/sale/profile", response_class=HTMLResponse)
 def read_sale_profile(request: Request):
