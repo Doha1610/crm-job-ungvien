@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HelloJob - Đăng ký</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; height: 100vh; display: flex; justify-content: center; align-items: center; background-color: #1a1a2e; }
+
+        .bg-image {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('/admin/login-bg.jpg'); 
+            background-size: cover; background-position: center; z-index: -1;
+            filter: brightness(0.7);
+        }
+
+        .register-container {
+            width: 450px; padding: 40px;
+            background: rgba(255, 255, 255, 0.1); 
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            color: white; text-align: center;
+        }
+
+        .register-container h2 { font-size: 28px; margin-bottom: 25px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+
+        .input-box { position: relative; margin-bottom: 15px; }
+        .input-box input, .input-box select {
+            width: 100%; padding: 12px 40px 12px 20px;
+            background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px; color: white; font-size: 14px; outline: none;
+        }
+        .input-box input::placeholder { color: rgba(255, 255, 255, 0.7); }
+        .input-box select option { color: #333; }
+        .input-box i { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: white; }
+
+        .btn-register {
+            width: 100%; padding: 14px; background: white; color: #333;
+            border: none; border-radius: 30px; font-size: 16px; font-weight: 700;
+            cursor: pointer; transition: all 0.3s; margin-top: 15px;
+        }
+        .btn-register:hover { background: #f0f0f0; transform: translateY(-2px); }
+
+        .login-link { margin-top: 20px; font-size: 14px; }
+        .login-link a { color: white; font-weight: 700; text-decoration: none; }
+        .login-link a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="bg-image"></div>
+
+    <div class="register-container">
+        <h2>Đăng Ký Tài Khoản</h2>
+
+        <form onsubmit="event.preventDefault(); register();">
+            <div class="input-box">
+                <input type="text" id="regUsername" placeholder="Tên đăng nhập...">
+                <i class="fas fa-user"></i>
+            </div>
+            <div class="input-box">
+                <input type="password" id="regPassword" placeholder="Mật khẩu...">
+                <i class="fas fa-lock"></i>
+            </div>
+            <div class="input-box">
+                <input type="text" id="regFullName" placeholder="Họ và tên...">
+                <i class="fas fa-id-card"></i>
+            </div>
+            <div class="input-box">
+                <select id="regRole">
+                    <option value="hr">HR (Nhân sự)</option>
+                    <option value="sale">Sale (Kinh doanh)</option>
+                    <option value="admin">Admin (Quản trị)</option>
+                </select>
+                <i class="fas fa-briefcase"></i>
+            </div>
+
+            <button type="submit" class="btn-register">Đăng ký</button>
+        </form>
+
+        <div class="login-link">
+            Đã có tài khoản? <a href="/login">Đăng nhập ngay</a>
+        </div>
+    </div>
+
+    <script>
+        function register() {
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value.trim();
+            const fullName = document.getElementById('regFullName').value.trim();
+            const role = document.getElementById('regRole').value;
+
+            if (!username || !password || !fullName) {
+                alert("Vui lòng nhập đầy đủ thông tin!");
+                return;
+            }
+
+            fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, full_name: fullName, role })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đăng ký thành công! Vui lòng đăng nhập.");
+                    window.location.href = '/login';
+                } else {
+                    alert("❌ Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
+        }
+    </script>
+</body>
+</html>
