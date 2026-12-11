@@ -501,7 +501,7 @@ if __name__ == "__main__":
     create_applications_table()
     create_settings_table()
     create_automation_rules_table()
-    # THÊM DÒNG NÀY:
+    create_notifications_table()
     add_is_active_column()  
     add_email_column()
     print("\n--- Test cập nhật trạng thái ---")

@@ -1275,6 +1275,138 @@ class ToggleStatusRequest(BaseModel):
     user_id: int
     is_active: bool
 
+# ==========================================
+# API THÔNG BÁO CHO ADMIN
+# ==========================================
+
+@app.get("/api/admin/notifications")
+def get_admin_notifications(admin_name: str = Query("Quản trị viên")):
+    """Lấy danh sách thông báo của Admin"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT id, title, content, is_read, created_at 
+        FROM notifications 
+        WHERE user_name = ? 
+        ORDER BY created_at DESC 
+        LIMIT 20
+    """, (admin_name,))
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+@app.post("/api/admin/mark-notification-read/{notif_id}")
+def mark_notification_read(notif_id: int):
+    """Đánh dấu thông báo đã đọc"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("UPDATE notifications SET is_read = 1 WHERE id = ?", (notif_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "success"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/admin/assign")
+def assign_candidate(payload: AssignRequest):
+    """Gán ứng viên cho nhân viên phụ trách"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Lấy tên nhân viên để lưu vào assigned_to
+        c.execute("SELECT full_name FROM users WHERE id = ?", (payload.user_id,))
+        user = c.fetchone()
+        if not user:
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy nhân viên!"}
+        
+        user_name = user[0]
+        
+        # Cập nhật cột assigned_to trong bảng candidates
+        c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (user_name, payload.candidate_id))
+        
+        # ===== THÊM CODE TẠO THÔNG BÁO =====
+        c.execute("""
+            INSERT INTO notifications (user_name, title, content)
+            VALUES (?, ?, ?)
+        """, (user_name, "Bạn có Lead mới", f"Ứng viên #{payload.candidate_id} vừa được phân công cho bạn."))
+        # ===== KẾT THÚC =====
+        
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": f"Đã gán cho {user_name}"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+# ==========================================
+# API SỬA / XÓA ỨNG VIÊN (DÀNH CHO ADMIN)
+# ==========================================
+
+class UpdateCandidateRequest(BaseModel):
+    nguoi_gui: str
+    visa_mong_muon: str = None
+    nganh_nghe: str = None
+    dia_diem: str = None
+    trinh_do_tieng_nhat: str = None
+    gioi_tinh: str = None
+    phone: str = None
+    address: str = None
+
+@app.put("/api/admin/update-candidate/{candidate_id}")
+def update_candidate(candidate_id: int, payload: UpdateCandidateRequest):
+    """Cập nhật thông tin ứng viên (Admin)"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra ứng viên có tồn tại không
+        c.execute("SELECT id FROM candidates WHERE id = ?", (candidate_id,))
+        if not c.fetchone():
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy ứng viên!"}
+        
+        # Cập nhật thông tin
+        c.execute("""
+            UPDATE candidates 
+            SET nguoi_gui = ?, visa_mong_muon = ?, nganh_nghe = ?, 
+                dia_diem = ?, trinh_do_tieng_nhat = ?, gioi_tinh = ?, 
+                phone = ?, address = ?
+            WHERE id = ?
+        """, (
+            payload.nguoi_gui, payload.visa_mong_muon, payload.nganh_nghe,
+            payload.dia_diem, payload.trinh_do_tieng_nhat, payload.gioi_tinh,
+            payload.phone, payload.address, candidate_id
+        ))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật ứng viên thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+@app.delete("/api/admin/delete-candidate/{candidate_id}")
+def delete_candidate(candidate_id: int):
+    """Xóa ứng viên (Admin)"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra ứng viên có tồn tại không
+        c.execute("SELECT id FROM candidates WHERE id = ?", (candidate_id,))
+        if not c.fetchone():
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy ứng viên!"}
+        
+        # Xóa ứng viên
+        c.execute("DELETE FROM candidates WHERE id = ?", (candidate_id,))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Xóa ứng viên thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    
 @app.post("/api/admin/toggle-user-status")
 def toggle_user_status(payload: ToggleStatusRequest):
     """Khóa hoặc mở khóa tài khoản người dùng"""
