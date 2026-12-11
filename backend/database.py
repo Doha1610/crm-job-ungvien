@@ -471,6 +471,22 @@ def create_notifications_table():
     conn.close()
     print("✅ Bảng 'notifications' đã sẵn sàng!")
 
+def add_email_column():
+    """Thêm cột email vào bảng users"""
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute("ALTER TABLE users ADD COLUMN email TEXT DEFAULT '';")
+        conn.commit()
+        print("✅ Đã thêm cột 'email' vào bảng users!")
+    except sqlite3.OperationalError as e:
+        if "duplicate column name" in str(e):
+            print("ℹ️ Cột 'email' đã tồn tại.")
+        else:
+            print(f"❌ Lỗi: {e}")
+    finally:
+        conn.close()
+        
 if __name__ == "__main__":
     test_connection()
     add_status_column_if_not_exists()
@@ -487,7 +503,7 @@ if __name__ == "__main__":
     create_automation_rules_table()
     # THÊM DÒNG NÀY:
     add_is_active_column()  
-    
+    add_email_column()
     print("\n--- Test cập nhật trạng thái ---")
     update_status(1, "Đã liên hệ")
     print("✅ Đã chạy test update_status thành công!")

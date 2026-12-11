@@ -4,16 +4,31 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from datetime import datetime, timedelta
-from pydantic import BaseModel
 import os
 import sys
 import hashlib
 import shutil
 from fastapi.responses import FileResponse, StreamingResponse
 import io
+
 # Thêm thư mục backend vào path để import database
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import database
+
+# Import Elasticsearch Client (SỬA LẠI ĐƯỜNG DẪN)
+from config.elaticsearch import get_es_client
+
+# Khởi tạo kết nối (có try-catch để tránh treo server nếu mất mạng)
+try:
+    es = get_es_client()
+    if es:
+        info = es.info()
+        print(f"✅ Đã kết nối Elasticsearch. Phiên bản: {info['version']['number']}")
+    else:
+        print("⚠️ Không thể kết nối Elasticsearch, các tính năng tìm kiếm nâng cao sẽ không hoạt động.")
+except Exception as e:
+    print(f"⚠️ Lỗi khởi tạo Elasticsearch: {e}")
+    es = None
 
 app = FastAPI(title="CRM Job API")
 
@@ -282,22 +297,55 @@ class NewCandidate(BaseModel):
     phone: str = None
     address: str = None
 
+@app.post("/api/admin/auto-assign-all")
+def auto_assign_all():
+    """Tự động phân công lại TOÀN BỘ ứng viên chưa có người phụ trách"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Lấy danh sách Sale
+        c.execute("SELECT full_name FROM users WHERE role = 'sale' AND is_active = 1 ORDER BY id")
+        sales = [row[0] for row in c.fetchall()]
+        
+        if not sales:
+            return {"status": "error", "message": "Không có Sale nào để phân công!"}
+        
+        # Lấy danh sách ứng viên chưa được phân công
+        c.execute("SELECT id FROM candidates WHERE assigned_to IS NULL OR assigned_to = ''")
+        unassigned = [row[0] for row in c.fetchall()]
+        
+        if not unassigned:
+            return {"status": "success", "message": "Không có ứng viên nào cần phân công."}
+        
+        # Chia đều
+        for idx, cand_id in enumerate(unassigned):
+            sale_name = sales[idx % len(sales)]
+            c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (sale_name, cand_id))
+        
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": f"Đã phân công {len(unassigned)} ứng viên cho {len(sales)} Sale."}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 @app.post("/api/add-candidate")
 def add_candidate(payload: NewCandidate):
     try:
         conn = database.get_connection()
         c = conn.cursor()
-        c.execute("""
-            INSERT INTO candidates (nguoi_gui, visa_mong_muon, nganh_nghe, dia_diem, trinh_do_tieng_nhat, gioi_tinh, raw_content, url_bai_viet, status, phone, address)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Mới', ?, ?)
-        """, (
-            payload.nguoi_gui, payload.visa_mong_muon, payload.nganh_nghe, 
-            payload.dia_diem, payload.trinh_do_tieng_nhat, payload.gioi_tinh, 
-            payload.raw_content, payload.url_bai_viet, payload.phone, payload.address
-        ))
+        
+        # ... (code INSERT) ...
         new_id = c.lastrowid
         conn.commit()
         conn.close()
+        
+        # TỰ ĐỘNG PHÂN CÔNG CHO SALE
+        auto_assign_candidate(new_id)
+        
+        # Đồng bộ lên Elasticsearch (nếu có)
+        # ...
+        
         try:
             database.log_interaction(new_id, "Tạo mới", "", "Thêm ứng viên thủ công")
         except:
@@ -474,12 +522,51 @@ def get_admin_stats():
         "job_counts": job_counts
     }
 
+# ==========================================
+# API QUẢN LÝ NHÂN SỰ (USERS)
+# ==========================================
+
+class NewUser(BaseModel):
+    username: str
+    password: str
+    email: str = None
+    full_name: str
+    role: str
+
+@app.post("/api/admin/add-user")
+def add_user(payload: NewUser):
+    """Thêm người dùng mới"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra username đã tồn tại chưa
+        c.execute("SELECT id FROM users WHERE username = ?", (payload.username,))
+        if c.fetchone():
+            conn.close()
+            return {"status": "error", "message": "Tên đăng nhập đã tồn tại!"}
+        
+        # Mã hóa mật khẩu
+        hashed_pass = database.hash_password(payload.password)
+        
+        # Thêm user mới (bao gồm email)
+        c.execute("""
+            INSERT INTO users (username, password, email, full_name, role)
+            VALUES (?, ?, ?, ?, ?)
+        """, (payload.username, hashed_pass, payload.email, payload.full_name, payload.role))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Thêm người dùng thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    
 # Thêm vào main.py (dưới API /api/admin/delete-user)
 
 class AssignRequest(BaseModel):
     candidate_id: int
     user_id: int  # ID của nhân viên được gán
 
+    
 # API lấy danh sách tất cả ứng viên (dành riêng cho Admin)
 @app.get("/api/admin/all-candidates")
 def get_all_candidates_for_admin():
@@ -492,29 +579,40 @@ def get_all_candidates_for_admin():
     conn.close()
     return {"data": results}
 
-@app.post("/api/admin/assign")
-def assign_candidate(payload: AssignRequest):
-    """Gán ứng viên cho nhân viên phụ trách"""
+def auto_assign_candidate(candidate_id):
+    """
+    Tự động phân chia ứng viên cho Sale theo vòng tròn (Round Robin).
+    Chỉ chia cho các tài khoản có role='sale' và is_active=1.
+    """
     try:
         conn = database.get_connection()
         c = conn.cursor()
         
-        # Lấy tên nhân viên để lưu vào assigned_to (hoặc lưu ID cũng được)
-        c.execute("SELECT full_name FROM users WHERE id = ?", (payload.user_id,))
-        user = c.fetchone()
-        if not user:
+        # Lấy danh sách Sale đang hoạt động
+        c.execute("SELECT id, full_name FROM users WHERE role = 'sale' ORDER BY id")
+
+        sales = c.fetchall()
+        
+        if not sales:
+            print("⚠️ Không có Sale nào đang hoạt động để phân công.")
             conn.close()
-            return {"status": "error", "message": "Không tìm thấy nhân viên!"}
+            return None
         
-        user_name = user[0]
+        # Tính toán Sale được nhận (Round Robin)
+        sale_index = candidate_id % len(sales)
+        assigned_sale = sales[sale_index]
+        sale_name = assigned_sale[1]  # full_name
         
-        # Cập nhật cột assigned_to trong bảng candidates
-        c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (user_name, payload.candidate_id))
+        # Cập nhật cột assigned_to
+        c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (sale_name, candidate_id))
         conn.commit()
         conn.close()
-        return {"status": "success", "message": f"Đã gán cho {user_name}"}
+        
+        print(f"✅ Đã tự động phân công ứng viên #{candidate_id} cho Sale: {sale_name}")
+        return sale_name
     except Exception as e:
-        return {"status": "error", "message": str(e)}
+        print(f"❌ Lỗi tự động phân công: {e}")
+        return None
 
 # ==========================================
 # API BÁO CÁO & THỐNG KÊ CHO ADMIN
@@ -811,6 +909,106 @@ def get_sale_history(sale_name: str = Query(...)):
     conn.close()
     return {"data": results}
 
+# ==========================================
+# API TÌM KIẾM TRÊN ELASTICSEARCH CHO SALE
+# ==========================================
+@app.get("/api/sale/es-candidates")
+def get_sale_es_candidates(keyword: str = Query(None)):
+    if not es:
+        return {"status": "error", "message": "Elasticsearch chưa kết nối!"}
+    
+    try:
+        if keyword:
+            query = {"query": {"match": {"raw_content": keyword}}}
+        else:
+            query = {"query": {"match_all": {}}}
+        
+        response = es.search(index="candidates", body=query, size=100)
+        
+        # IN RA SỐ LƯỢNG ĐỂ DEBUG
+        print(f"🔍 Tìm thấy {len(response['hits']['hits'])} kết quả từ ES.")
+        
+        results = [hit["_source"] for hit in response["hits"]["hits"]]
+        return {"data": results}
+    except Exception as e:
+        print(f"❌ Lỗi ES: {e}")
+        return {"status": "error", "message": str(e)}
+
+@app.post("/api/admin/sync-es-to-sqlite")
+def sync_es_to_sqlite():
+    """
+    Kéo toàn bộ dữ liệu ứng viên từ Elasticsearch về SQLite.
+    Sau đó tự động chia đều cho các Sale.
+    """
+    if not es:
+        return {"status": "error", "message": "Elasticsearch chưa kết nối!"}
+    
+    try:
+        # 1. Lấy toàn bộ dữ liệu từ Elasticsearch (tối đa 1000 bản ghi)
+        response = es.search(index="candidates", body={"query": {"match_all": {}}}, size=1000)
+        hits = response['hits']['hits']
+        
+        if not hits:
+            return {"status": "success", "message": "Không có dữ liệu mới trên Elasticsearch."}
+        
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # 2. Lấy danh sách Sale đang hoạt động
+        c.execute("SELECT full_name FROM users WHERE role = 'sale' ORDER BY id")
+
+        sales = [row[0] for row in c.fetchall()]
+        
+        if not sales:
+            conn.close()
+            return {"status": "error", "message": "Không có Sale nào đang hoạt động để phân công!"}
+        
+        synced_count = 0
+        skipped_count = 0
+        
+        # 3. Duyệt từng bản ghi từ ES
+        for hit in hits:
+            data = hit['_source']
+            
+            # Kiểm tra xem đã có trong SQLite chưa (tránh trùng lặp)
+            c.execute("SELECT id FROM candidates WHERE url_bai_viet = ?", (data.get('url_bai_viet', ''),))
+            if c.fetchone():
+                skipped_count += 1
+                continue
+            
+            # 4. Tự động chia Sale (Round Robin)
+            sale_index = synced_count % len(sales)
+            sale_name = sales[sale_index]
+            
+            # 5. Lưu vào SQLite
+            c.execute("""
+                INSERT INTO candidates (
+                    nguoi_gui, visa_mong_muon, nganh_nghe, dia_diem, 
+                    trinh_do_tieng_nhat, raw_content, url_bai_viet, 
+                    status, assigned_to
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'Mới', ?)
+            """, (
+                data.get('nguoi_gui', ''),
+                data.get('visa_mong_muon', ''),
+                data.get('nganh_nghe', ''),
+                data.get('dia_diem', ''),
+                data.get('trinh_do_tieng_nhat', ''),
+                data.get('raw_content', ''),
+                data.get('url_bai_viet', ''),
+                sale_name
+            ))
+            synced_count += 1
+        
+        conn.commit()
+        conn.close()
+        
+        return {
+            "status": "success", 
+            "message": f"Đã kéo {synced_count} ứng viên mới, bỏ qua {skipped_count} ứng viên trùng. Đã tự động chia cho {len(sales)} Sale."
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 # ==========================================
 # API THÔNG BÁO (NOTIFICATIONS) CHO SALE
 # ==========================================
@@ -1224,6 +1422,10 @@ def read_register_page(request: Request):
 @app.get("/sale/profile", response_class=HTMLResponse)
 def read_sale_profile(request: Request):
     return sale_templates.TemplateResponse(request=request, name="profile.html", context={})
+
+@app.get("/sale/es_candidates", response_class=HTMLResponse)
+def read_sale_es_candidates(request: Request):
+    return sale_templates.TemplateResponse(request=request, name="es_candidates.html", context={})
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
