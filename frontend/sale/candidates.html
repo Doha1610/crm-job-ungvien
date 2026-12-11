@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>HelloJob Sale - Ứng viên</title>
+    <title>HelloJob Sale - Ứng viên (Elasticsearch)</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
         .data-table { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
@@ -11,44 +11,34 @@
         td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #334155; }
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
         .badge-moi { background: #e0f2fe; color: #0369a1; }
-        .badge-lienhe { background: #dcfce7; color: #166534; }
         .toolbar { margin-bottom: 20px; display: flex; gap: 10px; }
-        .toolbar select, .toolbar input { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; outline: none; }
-        .toolbar input { flex: 1; }
+        .toolbar input { flex: 1; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; outline: none; }
+        .toolbar button { padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
     </style>
 </head>
 <body>
     <div id="sidebar-container"></div>
 
     <div class="container">
-        <h1>👥 Ứng viên đang chăm sóc</h1>
-        <p style="color: #64748b; margin-bottom: 20px;">Danh sách hồ sơ ứng viên bạn đang quản lý.</p>
+        <h1>🔍 Ứng viên từ Elasticsearch</h1>
+        <p style="color: #64748b; margin-bottom: 20px;">Tìm kiếm ứng viên siêu tốc bằng công nghệ full-text search.</p>
 
-        <!-- Thanh lọc -->
+        <!-- Thanh tìm kiếm -->
         <div class="toolbar">
-            <select id="filterStatus">
-                <option value="">Tất cả trạng thái</option>
-                <option value="Mới">Mới</option>
-                <option value="Đã liên hệ">Đã liên hệ</option>
-                <option value="Hẹn phỏng vấn">Hẹn phỏng vấn</option>
-                <option value="Đã phỏng vấn">Đã phỏng vấn</option>
-                <option value="Offer">Offer</option>
-                <option value="Đã tuyển">Đã tuyển</option>
-                <option value="Từ chối">Từ chối</option>
-            </select>
-            <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm tên, SĐT...">
+            <input type="text" id="searchInput" placeholder="Nhập từ khóa cần tìm (VD: Java, Osaka, N3...)">
+            <button onclick="searchCandidates()">🔍 Tìm kiếm</button>
         </div>
 
         <div class="data-table">
-            <table id="candidateTable">
+            <table id="esTable">
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th>ID</th>
                         <th>Tên ứng viên</th>
                         <th>Visa</th>
                         <th>Địa điểm</th>
-                        <th>Trạng thái</th>
-                        <th>Hành động</th>
+                        <th>Ngành nghề</th>
+                        <th>Tiếng Nhật</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -69,67 +59,39 @@
                 window.location.href = '/login';
                 return;
             }
-            loadCandidates();
-
-            // Gắn sự kiện lọc
-            document.getElementById('filterStatus').addEventListener('change', filterCandidates);
-            document.getElementById('searchInput').addEventListener('input', filterCandidates);
+            // Tải tất cả ứng viên từ ES lần đầu
+            searchCandidates();
         });
 
-        let allCandidates = [];
-
-        function loadCandidates() {
-            fetch(`/api/sale/my-leads?sale_name=${encodeURIComponent(saleName)}`)
+        function searchCandidates() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            
+            // GỌI API ELASTICSEARCH (không cần sale_name)
+            fetch(`/api/sale/es-candidates?keyword=${encodeURIComponent(keyword)}`)
                 .then(res => res.json())
                 .then(data => {
-                    allCandidates = data.data;
-                    renderTable(allCandidates);
+                    const tbody = document.querySelector('#esTable tbody');
+                    tbody.innerHTML = '';
+                    
+                    if (!data.data || data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Không tìm thấy ứng viên nào phù hợp.</td></tr>';
+                        return;
+                    }
+                    
+                    data.data.forEach(c => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${c.id}</td>
+                            <td><strong>${c.nguoi_gui || 'N/A'}</strong></td>
+                            <td>${c.visa_mong_muon || 'N/A'}</td>
+                            <td>📍 ${c.dia_diem || 'N/A'}</td>
+                            <td>${c.nganh_nghe || 'N/A'}</td>
+                            <td>${c.trinh_do_tieng_nhat || 'N/A'}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
                 })
-                .catch(err => console.error("Lỗi tải ứng viên:", err));
-        }
-
-        function renderTable(data) {
-            const tbody = document.querySelector('#candidateTable tbody');
-            tbody.innerHTML = '';
-            if(data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Chưa có ứng viên nào.</td></tr>';
-                return;
-            }
-            data.forEach((c, index) => {
-                let badgeClass = 'badge-moi';
-                if (c.status === 'Đã liên hệ') badgeClass = 'badge-lienhe';
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${index + 1}</td>
-                    <td><strong>${c.nguoi_gui || 'N/A'}</strong></td>
-                    <td>${c.visa_mong_muon || 'N/A'}</td>
-                    <td>📍 ${c.dia_diem || 'N/A'}</td>
-                    <td><span class="badge ${badgeClass}">${c.status || 'Mới'}</span></td>
-                    <td>
-                        <button onclick="window.location.href='/hr/candidates'" style="padding: 4px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                            Xem chi tiết
-                        </button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function filterCandidates() {
-            const status = document.getElementById('filterStatus').value;
-            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
-
-            const filtered = allCandidates.filter(c => {
-                if (status && c.status !== status) return false;
-                if (keyword) {
-                    const name = (c.nguoi_gui || '').toLowerCase();
-                    const phone = (c.phone || '').toLowerCase();
-                    if (!name.includes(keyword) && !phone.includes(keyword)) return false;
-                }
-                return true;
-            });
-            renderTable(filtered);
+                .catch(err => console.error("Lỗi tìm kiếm ES:", err));
         }
     </script>
 </body>
