@@ -12,6 +12,11 @@
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .badge-active { background: #dcfce7; color: #166534; }
         .badge-assigned { background: #e0f2fe; color: #0369a1; }
+        .btn-action { padding: 10px 20px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; color: white; }
+        .btn-sync { background: #8b5cf6; }
+        .btn-sync:hover { background: #7c3aed; }
+        .btn-auto { background: #10b981; }
+        .btn-auto:hover { background: #059669; }
     </style>
 </head>
 <body>
@@ -22,6 +27,16 @@
             <div>
                 <h1>📌 Phân công Công việc</h1>
                 <p style="color: #64748b; font-size: 14px;">Gán ứng viên cho nhân viên Sale/HR phụ trách.</p>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <!-- NÚT KÉO DỮ LIỆU TỪ ELASTICSEARCH -->
+                <button onclick="syncFromES()" class="btn-action btn-sync">
+                    🔄 Kéo dữ liệu từ Elasticsearch
+                </button>
+                <!-- NÚT CHIA ĐỀU TỰ ĐỘNG -->
+                <button onclick="autoAssignAll()" class="btn-action btn-auto">
+                    ⚡ Chia đều tự động
+                </button>
             </div>
         </div>
 
@@ -104,7 +119,7 @@
                 .catch(err => console.error("Lỗi tải danh sách nhân viên:", err));
         }
 
-        // Hàm gán ứng viên
+        // Hàm gán ứng viên thủ công
         function assignLead(candidateId) {
             const select = document.getElementById(`user-select-${candidateId}`);
             const userId = select.value;
@@ -130,6 +145,50 @@
                 }
             })
             .catch(err => alert("Lỗi kết nối server!"));
+        }
+
+        // Hàm kéo dữ liệu từ Elasticsearch về SQLite
+        function syncFromES() {
+            if (!confirm("Bạn có chắc muốn kéo toàn bộ dữ liệu mới từ Elasticsearch về CRM? Dữ liệu sẽ được tự động chia cho các Sale.")) return;
+            
+            // Hiển thị trạng thái đang tải
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "⏳ Đang kéo dữ liệu...";
+            btn.disabled = true;
+
+            fetch('/api/admin/sync-es-to-sqlite', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert("✅ " + data.message);
+                        location.reload();
+                    } else {
+                        alert("❌ Lỗi: " + data.message);
+                    }
+                })
+                .catch(err => alert("Lỗi kết nối server!"))
+                .finally(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                });
+        }
+
+        // Hàm chia đều ứng viên chưa phân công
+        function autoAssignAll() {
+            if (!confirm("Bạn có chắc muốn chia đều tất cả ứng viên CHƯA PHÂN CÔNG cho các Sale đang hoạt động?")) return;
+            
+            fetch('/api/admin/auto-assign-all', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert("✅ " + data.message);
+                        location.reload();
+                    } else {
+                        alert("❌ Lỗi: " + data.message);
+                    }
+                })
+                .catch(err => alert("Lỗi kết nối server!"));
         }
     </script>
 </body>
