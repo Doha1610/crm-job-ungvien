@@ -299,3 +299,11 @@ td select {
     border-top: 1px solid rgba(255,255,255,0.1) !important;
     margin-top: auto !important;
 }
+.user-profile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between; /* Thêm dòng này để đẩy nút đăng xuất sang phải */
+    padding: 15px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    margin-top: auto;
+}

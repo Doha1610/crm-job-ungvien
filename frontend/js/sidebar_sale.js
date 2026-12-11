@@ -25,3 +25,10 @@ document.addEventListener("DOMContentLoaded", function() {
             .catch(error => console.error('Lỗi tải sidebar sale:', error));
     }
 });
+function logout() {
+    // Xóa thông tin người dùng khỏi localStorage
+    localStorage.removeItem('currentUser');
+    
+    // Chuyển hướng về trang đăng nhập
+    window.location.replace('/login');
+}
