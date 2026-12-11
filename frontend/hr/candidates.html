@@ -2,9 +2,249 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HelloJob CRM - Quản lý Ứng viên</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
+        /* =========================================
+           1. BIẾN CSS (DARK & LIGHT MODE)
+        ========================================= */
+        :root {
+            --bg-body: #0f172a;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --header-bg: rgba(10, 19, 47, 0.96);
+            --header-border: rgba(80, 150, 255, 0.2);
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --table-hover: rgba(255,255,255,0.05);
+            --table-active: rgba(59, 130, 246, 0.2);
+        }
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --header-bg: #ffffff;
+            --header-border: #e2e8f0;
+            --card-bg: #ffffff;
+            --card-border: #e2e8f0;
+            --table-hover: #f8fafc;
+            --table-active: #eff6ff;
+        }
+
+        /* =========================================
+           2. BASE STYLE
+        ========================================= */
+        * { box-sizing: border-box; }
+        html { min-height: 100%; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s, color 0.3s;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* =========================================
+           3. LAYOUT (SIDEBAR + NỘI DUNG)
+        ========================================= */
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+        .sidebar-container-fixed {
+            width: 260px;
+            min-width: 260px;
+            background-color: #0f172a;
+            border-right: 1px solid #1e293b;
+            transition: transform 0.3s ease;
+        }
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            min-width: 0;
+        }
+
+        /* Overlay đóng sidebar */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.active { display: block; opacity: 1; }
+
+        /* =========================================
+           4. HEADER
+        ========================================= */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 25px;
+            background: var(--header-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 2px solid rgba(0, 210, 255, 0.65);
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.1);
+            gap: 10px;
+        }
+        .page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .page-header h1 {
+            margin: 0;
+            color: var(--text-main);
+            font-size: 24px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .page-header p {
+            margin: 5px 0 0;
+            color: var(--text-sub);
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .btn-toggle-mode {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        .btn-toggle-mode:hover { background: rgba(255,255,255,0.1); }
+
+        /* =========================================
+           5. NÚT BA GẠCH (MOBILE)
+        ========================================= */
+        .btn-hamburger {
+            display: none;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-hamburger:hover { background: rgba(255,255,255,0.1); }
+
+        /* =========================================
+           6. THÔNG BÁO
+        ========================================= */
+        .notification-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-notification {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-notification:hover { background: rgba(255, 255, 255, 0.1); }
+        .btn-notification svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--text-sub);
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.2s;
+        }
+        .btn-notification:hover svg { stroke: var(--text-main); }
+        .notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+            min-width: 16px;
+            text-align: center;
+            line-height: 1.2;
+            pointer-events: none;
+        }
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 120%;
+            right: 0;
+            width: 320px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .notification-dropdown.active { display: block; }
+        .notification-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--card-border);
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+        }
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 13px;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notification-item:hover { background: rgba(0,0,0,0.05); }
+        .notification-item .time { font-size: 11px; color: var(--text-sub); margin-top: 4px; }
+        body.light-mode .btn-notification:hover { background: #f1f5f9; }
+
+        /* =========================================
+           7. NỘI DUNG CHÍNH
+        ========================================= */
+        .content-body {
+            padding: 25px;
+            flex: 1;
+            width: 100%;
+        }
+
         /* Layout 2 cột */
         .candidates-layout {
             display: grid;
@@ -16,7 +256,7 @@
 
         /* Thanh công cụ (Top Filter) */
         .toolbar {
-            background: white;
+            background: var(--card-bg);
             padding: 15px 20px;
             border-radius: 12px;
             display: flex;
@@ -25,43 +265,58 @@
             margin-bottom: 20px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
             flex-wrap: wrap;
+            border: 1px solid var(--card-border);
         }
         .toolbar select, .toolbar input {
             padding: 8px 12px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--card-border);
             border-radius: 6px;
             font-size: 13px;
-            color: #475569;
+            color: var(--text-main);
+            background: rgba(0,0,0,0.05);
             outline: none;
         }
         .toolbar input { flex: 1; min-width: 200px; }
-        .btn-primary { background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
-        .btn-outline { background: white; color: #475569; border: 1px solid #cbd5e1; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .btn-primary { background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
+        .btn-outline { background: transparent; color: var(--text-sub); border: 1px solid var(--card-border); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
 
         /* 4 Ô Thống kê nhanh */
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
-        .stat-card { padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; }
-        .stat-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: white; }
-        .stat-info .label { font-size: 12px; color: #64748b; font-weight: 600; margin-bottom: 4px; }
-        .stat-info .value { font-size: 20px; font-weight: 700; color: #1e293b; }
+        .stat-card { padding: 15px; border-radius: 12px; display: flex; align-items: center; gap: 15px; border: 1px solid transparent; }
+        .stat-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--card-bg); }
+        .stat-info .label { font-size: 12px; color: var(--text-sub); font-weight: 600; margin-bottom: 4px; }
+        .stat-info .value { font-size: 20px; font-weight: 700; color: var(--text-main); }
         .stat-info .sub { font-size: 11px; color: #10b981; font-weight: 600; }
 
-        /* Màu nền cho từng ô thống kê */
-        .bg-blue { background-color: #eff6ff; }
-        .bg-green { background-color: #f0fdf4; }
-        .bg-purple { background-color: #faf5ff; }
-        .bg-orange { background-color: #fff7ed; }
+        /* Màu nền cho từng ô thống kê (Giữ màu nhạt) */
+        .bg-blue { background-color: rgba(59, 130, 246, 0.1) !important; border-color: rgba(59, 130, 246, 0.2) !important; }
+        .bg-green { background-color: rgba(16, 185, 129, 0.1) !important; border-color: rgba(16, 185, 129, 0.2) !important; }
+        .bg-purple { background-color: rgba(139, 92, 246, 0.1) !important; border-color: rgba(139, 92, 246, 0.2) !important; }
+        .bg-orange { background-color: rgba(245, 158, 11, 0.1) !important; border-color: rgba(245, 158, 11, 0.2) !important; }
 
         /* Bảng dữ liệu */
-        .data-table { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .data-table table { width: 100%; border-collapse: collapse; }
-        .data-table th { background: #f8fafc; padding: 12px 15px; text-align: left; font-size: 12px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
-        .data-table td { padding: 12px 15px; border-bottom: 1px solid #f1f5f9; font-size: 13px; color: #334155; vertical-align: middle; }
+        .data-table { 
+            background: var(--card-bg); 
+            border-radius: 12px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            border: 1px solid var(--card-border); 
+            width: 100%; 
+            /* Quan trọng: Cho phép cuộn ngang trên mobile */
+            overflow-x: auto; 
+            -webkit-overflow-scrolling: touch;
+        }
+        .data-table table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            min-width: 800px; /* Ép chiều rộng tối thiểu để bắt buộc cuộn ngang */
+        }
+        .data-table th { background: var(--table-hover); padding: 12px 15px; text-align: left; font-size: 12px; color: var(--text-sub); font-weight: 600; border-bottom: 1px solid var(--card-border); white-space: nowrap; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid var(--card-border); font-size: 13px; color: var(--text-main); vertical-align: middle; white-space: nowrap; }
         .data-table tr { cursor: pointer; transition: background 0.2s; }
-        .data-table tr:hover { background: #f8fafc; }
-        .data-table tr.active { background: #eff6ff; border-left: 3px solid #3b82f6; }
+        .data-table tr:hover { background: var(--table-hover); }
+        .data-table tr.active { background: var(--table-active); border-left: 3px solid #3b82f6; }
         
-        .avatar { width: 36px; height: 36px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: #475569; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--card-border); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: var(--text-main); }
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
         .badge-moi { background: #e0f2fe; color: #0369a1; }
         .badge-lienhe { background: #dcfce7; color: #166534; }
@@ -69,22 +324,22 @@
         .badge-tuyen { background: #ffedd5; color: #9a3412; }
 
         /* Cột Chi tiết bên phải */
-        .detail-panel { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; height: 100%; }
+        .detail-panel { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border: 1px solid var(--card-border); height: 100%; }
         .detail-header { text-align: center; margin-bottom: 20px; }
-        .detail-avatar { width: 80px; height: 80px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 10px; }
-        .detail-name { font-size: 18px; font-weight: 700; color: #1e293b; margin: 0; }
+        .detail-avatar { width: 80px; height: 80px; border-radius: 50%; background: var(--card-border); display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 10px; color: var(--text-main); }
+        .detail-name { font-size: 18px; font-weight: 700; color: var(--text-main); margin: 0; }
         .detail-status-badge { margin-top: 8px; display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e0f2fe; color: #0369a1; }
 
         .detail-section { margin-bottom: 20px; }
-        .detail-section h4 { font-size: 13px; color: #64748b; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
-        .detail-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: #334155; }
-        .detail-row span:first-child { color: #64748b; }
+        .detail-section h4 { font-size: 13px; color: var(--text-sub); margin-bottom: 10px; border-bottom: 1px solid var(--card-border); padding-bottom: 5px; }
+        .detail-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; color: var(--text-main); }
+        .detail-row span:first-child { color: var(--text-sub); }
         
         .timeline { position: relative; padding-left: 15px; margin-top: 10px; }
-        .timeline::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: #e2e8f0; }
+        .timeline::before { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; background: var(--card-border); }
         .timeline-item { position: relative; margin-bottom: 15px; font-size: 12px; }
-        .timeline-item::before { content: ''; position: absolute; left: -15px; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; border: 2px solid white; }
-        .timeline-time { color: #94a3b8; font-size: 11px; margin-bottom: 2px; }
+        .timeline-item::before { content: ''; position: absolute; left: -15px; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; border: 2px solid var(--card-bg); }
+        .timeline-time { color: var(--text-sub); font-size: 11px; margin-bottom: 2px; }
 
         .action-buttons { display: flex; gap: 10px; margin-top: 20px; }
         .action-buttons button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
@@ -95,146 +350,229 @@
         /* CSS cho Modal */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
         .modal-overlay.active { display: flex; }
-        .modal-content { background: white; width: 500px; max-width: 90%; border-radius: 12px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; }
-        .modal-close { position: absolute; top: 15px; right: 20px; border: none; background: none; font-size: 24px; cursor: pointer; color: #64748b; }
+        .modal-content { background: var(--card-bg); width: 500px; max-width: 90%; border-radius: 12px; padding: 24px; position: relative; max-height: 90vh; overflow-y: auto; }
+        .modal-close { position: absolute; top: 15px; right: 20px; border: none; background: none; font-size: 24px; cursor: pointer; color: var(--text-sub); }
         .modal-close:hover { color: #ef4444; }
 
-                /* CSS cho phần Ghi chú */
-        .note-section {
-            margin-top: 20px;
-            border-top: 1px solid #e2e8f0;
-            padding-top: 15px;
+        /* CSS cho phần Ghi chú */
+        .note-section { margin-top: 20px; border-top: 1px solid var(--card-border); padding-top: 15px; }
+        .note-section h4 { font-size: 13px; color: var(--text-sub); margin-bottom: 10px; }
+        .note-section textarea { width: 100%; padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; font-size: 13px; resize: vertical; height: 80px; font-family: inherit; outline: none; background: rgba(0,0,0,0.05); color: var(--text-main); }
+        .note-section textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1); }
+        .note-section button { margin-top: 8px; padding: 8px 16px; background: #f59e0b; color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 12px; cursor: pointer; width: 100%; transition: background 0.2s; }
+        .note-section button:hover { background: #d97706; }
+
+        /* =========================================
+           8. LIGHT MODE OVERRIDES
+        ========================================= */
+        body.light-mode .page-header {
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.05);
         }
-        .note-section h4 {
-            font-size: 13px;
-            color: #64748b;
-            margin-bottom: 10px;
+        body.light-mode .page-header h1 { color: #1e293b !important; text-shadow: none; }
+        body.light-mode .page-header p { color: #64748b !important; }
+        body.light-mode .btn-toggle-mode {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #1e293b;
         }
-        .note-section textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 13px;
-            resize: vertical;
-            height: 80px;
-            font-family: inherit;
-            outline: none;
+
+        /* =========================================
+           9. RESPONSIVE
+        ========================================= */
+        @media (max-width: 1024px) {
+            .candidates-layout { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
         }
-        .note-section textarea:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+
+        @media (max-width: 768px) {
+            .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
+
+            .sidebar-container-fixed {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 999;
+                transform: translateX(-100%);
+                box-shadow: 2px 0 20px rgba(0,0,0,0.5);
+            }
+            .sidebar-container-fixed.open { transform: translateX(0); }
+
+            .content-body { padding: 12px; }
+
+            .page-header {
+                padding: 10px 12px;
+                gap: 8px;
+                flex-wrap: nowrap;
+            }
+            .page-header-left { gap: 8px; flex: 1; min-width: 0; }
+            .page-header h1 { font-size: 15px; }
+            .page-header p { font-size: 11px; margin-top: 2px; }
+            .header-actions { gap: 6px; }
+            .btn-toggle-mode { padding: 6px 9px; font-size: 15px; }
+            .btn-notification { padding: 6px; }
+            .btn-notification svg { width: 20px; height: 20px; }
+
+            /* Toolbar trên mobile: Xếp dọc */
+            .toolbar { flex-direction: column; align-items: stretch; padding: 12px; gap: 10px; }
+            .toolbar input, .toolbar select, .toolbar button { width: 100%; }
+
+            /* Stats grid trên mobile: 2 cột */
+            .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+            .stat-card { padding: 10px; gap: 10px; }
+            .stat-icon { width: 32px; height: 32px; font-size: 16px; }
+            .stat-info .value { font-size: 16px; }
+
+            /* FIX LỖI BẢNG KHÔNG CUỘN NGANG ĐƯỢC */
+            .candidates-layout {
+                display: block !important; /* Bỏ grid để tránh chặn overflow */
+            }
+            .data-table {
+                width: 100% !important;
+                max-width: 100vw !important;
+                overflow-x: auto !important;
+                touch-action: pan-x; /* Bật vuốt ngang */
+            }
+
+            .notification-dropdown {
+                width: 280px;
+                right: -10px;
+            }
         }
-        .note-section button {
-            margin-top: 8px;
-            padding: 8px 16px;
-            background: #f59e0b;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 12px;
-            cursor: pointer;
-            width: 100%;
-            transition: background 0.2s;
-        }
-        .note-section button:hover {
-            background: #d97706;
+
+        @media (max-width: 380px) {
+            .page-header h1 { font-size: 13px; }
+            .page-header p { display: none; }
+            .stats-grid { grid-template-columns: 1fr !important; }
         }
     </style>
 </head>
 <body>
-    <!-- Sidebar được load từ JS -->
-    <div id="sidebar-container"></div>
 
-    <div class="container">
-        <!-- HEADER -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <div>
-                <h1 style="margin: 0;">👥 Quản lý ứng viên</h1>
-                <p style="color: #64748b; font-size: 14px;">Tìm kiếm, quản lý và chăm sóc ứng viên hiệu quả.</p>
-            </div>
-            <!-- Nút mở Modal -->
-            <button class="btn-primary" onclick="openAddModal()">➕ Thêm ứng viên</button>
+    <!-- OVERLAY -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+    <div class="main-wrapper">
+        <!-- SIDEBAR -->
+        <div class="sidebar-container-fixed" id="sidebarContainer">
+            <div id="sidebar-container"></div>
         </div>
 
-        <!-- THANH CÔNG CỤ (FILTER) - Đã thêm ID để sau này viết JS lọc dữ liệu -->
-        <div class="toolbar">
-            <select id="filterVisa">
-                <option value="">Tất cả Visa</option>
-                <option value="Visa Kỹ sư">Visa Kỹ sư</option>
-                <option value="Visa Tokutei">Visa Tokutei</option>
-                <option value="Thực tập sinh">Thực tập sinh</option>
-            </select>
-            <select id="filterLocation">
-                <option value="">Tất cả Địa điểm</option>
-                <!-- Sẽ được JS tự động đổ dữ liệu vào -->
-            </select>
-            <select id="filterStatus">
-                <option value="">Tất cả Trạng thái</option>
-                <option value="Mới">Mới</option>
-                <option value="Đã liên hệ">Đã liên hệ</option>
-                <option value="Hẹn phỏng vấn">Hẹn phỏng vấn</option>
-                <option value="Đã phỏng vấn">Đã phỏng vấn</option>
-                <option value="Offer">Offer</option>
-                <option value="Đã tuyển">Đã tuyển</option>
-                <option value="Từ chối">Từ chối</option>
-            </select>
-            <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm tên, SĐT, ngành nghề...">
-            <button class="btn-outline">⚙️ Lọc nâng cao</button>
-            <button class="btn-outline" onclick="exportCSV()">📥 Xuất CSV</button>
-        </div>
-
-        <!-- LAYOUT 2 CỘT -->
-        <div class="candidates-layout">
-            <!-- CỘT TRÁI: THỐNG KÊ + BẢNG -->
-            <div>
-                <!-- 4 Ô THỐNG KÊ -->
-                <div class="stats-grid">
-                    <div class="stat-card bg-blue">
-                        <div class="stat-icon">👥</div>
-                        <div class="stat-info"><div class="label">Tổng ứng viên</div><div class="value" id="statTotal">0</div><div class="sub">↗ +12%</div></div>
-                    </div>
-                    <div class="stat-card bg-green">
-                        <div class="stat-icon">📞</div>
-                        <div class="stat-info"><div class="label">Đã liên hệ</div><div class="value" id="statContacted">0</div><div class="sub">↗ +8%</div></div>
-                    </div>
-                    <div class="stat-card bg-purple">
-                        <div class="stat-icon">⭐</div>
-                        <div class="stat-info"><div class="label">Tiềm năng</div><div class="value" id="statPotential">0</div><div class="sub">↗ +15%</div></div>
-                    </div>
-                    <div class="stat-card bg-orange">
-                        <div class="stat-icon">✅</div>
-                        <div class="stat-info"><div class="label">Đã tuyển</div><div class="value" id="statHired">0</div><div class="sub">↗ +10%</div></div>
+        <!-- NỘI DUNG CHÍNH -->
+        <div class="content-wrapper">
+            <!-- HEADER -->
+            <div class="page-header">
+                <div class="page-header-left">
+                    <!-- NÚT BA GẠCH TRÊN HEADER -->
+                    <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
+                    <div style="min-width: 0;">
+                        <h1>👥 Quản lý ứng viên</h1>
+                        <p>Tìm kiếm, quản lý và chăm sóc ứng viên hiệu quả.</p>
                     </div>
                 </div>
-
-                <!-- BẢNG ỨNG VIÊN -->
-                <div class="data-table">
-                    <table id="candidateTable">
-                        <thead>
-                            <tr>
-                                <th><input type="checkbox"></th>
-                                <th>#</th>
-                                <th>Thông tin ứng viên</th>
-                                <th>Visa mong muốn</th>
-                                <th>Địa điểm</th>
-                                <th>Trạng thái</th>
-                                <th>Phụ trách</th>
-                                <th>...</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <!-- Dữ liệu sẽ được JS chèn vào đây -->
-                        </tbody>
-                    </table>
+                <div class="header-actions">
+                    <button class="btn-toggle-mode" onclick="toggleAdminTheme()" id="modeToggleBtn">🌙</button>
+                    <div class="notification-wrapper">
+                        <button class="btn-notification" onclick="toggleNotificationDropdown()" title="Thông báo">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <span>Thông báo</span>
+                                <span style="font-size: 11px; color: #3b82f6; cursor: pointer;" onclick="markAllRead()">Đánh dấu đã đọc</span>
+                            </div>
+                            <div id="notificationList"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- CỘT PHẢI: CHI TIẾT ỨNG VIÊN -->
-            <div class="detail-panel" id="detailPanel">
-                <div style="text-align: center; color: #94a3b8; margin-top: 50px;">
-                    <p>👈 Chọn một ứng viên từ bảng để xem chi tiết.</p>
+            <!-- BODY -->
+            <div class="content-body">
+                <!-- THANH CÔNG CỤ (FILTER) -->
+                <div class="toolbar">
+                    <select id="filterVisa">
+                        <option value="">Tất cả Visa</option>
+                        <option value="Visa Kỹ sư">Visa Kỹ sư</option>
+                        <option value="Visa Tokutei">Visa Tokutei</option>
+                        <option value="Thực tập sinh">Thực tập sinh</option>
+                    </select>
+                    <select id="filterLocation">
+                        <option value="">Tất cả Địa điểm</option>
+                    </select>
+                    <select id="filterStatus">
+                        <option value="">Tất cả Trạng thái</option>
+                        <option value="Mới">Mới</option>
+                        <option value="Đã liên hệ">Đã liên hệ</option>
+                        <option value="Hẹn phỏng vấn">Hẹn phỏng vấn</option>
+                        <option value="Đã phỏng vấn">Đã phỏng vấn</option>
+                        <option value="Offer">Offer</option>
+                        <option value="Đã tuyển">Đã tuyển</option>
+                        <option value="Từ chối">Từ chối</option>
+                    </select>
+                    <input type="text" id="searchInput" placeholder="🔍 Tìm kiếm tên, SĐT, ngành nghề...">
+                    <button class="btn-outline">⚙️ Lọc nâng cao</button>
+                    <button class="btn-outline" onclick="exportCSV()">📥 Xuất CSV</button>
+                    <button class="btn-primary" onclick="openAddModal()">➕ Thêm ứng viên</button>
+                </div>
+
+                <!-- LAYOUT 2 CỘT -->
+                <div class="candidates-layout">
+                    <!-- CỘT TRÁI: THỐNG KÊ + BẢNG -->
+                    <div>
+                        <!-- 4 Ô THỐNG KÊ -->
+                        <div class="stats-grid">
+                            <div class="stat-card bg-blue">
+                                <div class="stat-icon">👥</div>
+                                <div class="stat-info"><div class="label">Tổng ứng viên</div><div class="value" id="statTotal">0</div><div class="sub">↗ +12%</div></div>
+                            </div>
+                            <div class="stat-card bg-green">
+                                <div class="stat-icon">📞</div>
+                                <div class="stat-info"><div class="label">Đã liên hệ</div><div class="value" id="statContacted">0</div><div class="sub">↗ +8%</div></div>
+                            </div>
+                            <div class="stat-card bg-purple">
+                                <div class="stat-icon">⭐</div>
+                                <div class="stat-info"><div class="label">Tiềm năng</div><div class="value" id="statPotential">0</div><div class="sub">↗ +15%</div></div>
+                            </div>
+                            <div class="stat-card bg-orange">
+                                <div class="stat-icon">✅</div>
+                                <div class="stat-info"><div class="label">Đã tuyển</div><div class="value" id="statHired">0</div><div class="sub">↗ +10%</div></div>
+                            </div>
+                        </div>
+
+                        <!-- BẢNG ỨNG VIÊN -->
+                        <div class="data-table">
+                            <table id="candidateTable">
+                                <thead>
+                                    <tr>
+                                        <th><input type="checkbox"></th>
+                                        <th>#</th>
+                                        <th>Thông tin ứng viên</th>
+                                        <th>Visa mong muốn</th>
+                                        <th>Địa điểm</th>
+                                        <th>Trạng thái</th>
+                                        <th>Phụ trách</th>
+                                        <th>...</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Dữ liệu sẽ được JS chèn vào đây -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- CỘT PHẢI: CHI TIẾT ỨNG VIÊN -->
+                    <div class="detail-panel" id="detailPanel">
+                        <div style="text-align: center; color: var(--text-sub); margin-top: 50px;">
+                            <p>👈 Chọn một ứng viên từ bảng để xem chi tiết.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -244,26 +582,26 @@
     <div class="modal-overlay" id="addCandidateModal">
         <div class="modal-content">
             <button class="modal-close" onclick="closeAddModal()">&times;</button>
-            <h2 style="margin-top: 0; color: #1e293b;">➕ Thêm Ứng viên Mới</h2>
+            <h2 style="margin-top: 0; color: var(--text-main);">➕ Thêm Ứng viên Mới</h2>
             
             <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 15px;">
-                <input type="text" id="addName" placeholder="Tên người đăng (Bắt buộc)" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addPhone" placeholder="Số điện thoại" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addAddress" placeholder="Địa chỉ cụ thể (Ví dụ: Quận 1, TP.HCM)" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <input type="text" id="addName" placeholder="Tên người đăng (Bắt buộc)" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addPhone" placeholder="Số điện thoại" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addAddress" placeholder="Địa chỉ cụ thể" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
                 
-                <select id="addVisa" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
+                <select id="addVisa" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
                     <option value="">-- Chọn Visa --</option>
                     <option value="Visa Kỹ sư">Visa Kỹ sư</option>
                     <option value="Visa Tokutei">Visa Tokutei</option>
                     <option value="Thực tập sinh">Thực tập sinh</option>
                 </select>
 
-                <input type="text" id="addIndustry" placeholder="Ngành nghề" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addLocation" placeholder="Tỉnh/Thành phố (Ví dụ: Tokyo)" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addJapanese" placeholder="Trình độ tiếng Nhật (N5-N1)" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addGender" placeholder="Giới tính" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <input type="text" id="addUrl" placeholder="Link bài viết Facebook (nếu có)" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px;">
-                <textarea id="addContent" placeholder="Nội dung gốc / Tóm tắt..." style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; height: 80px; resize: vertical;"></textarea>
+                <input type="text" id="addIndustry" placeholder="Ngành nghề" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addLocation" placeholder="Tỉnh/Thành phố" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addJapanese" placeholder="Trình độ tiếng Nhật (N5-N1)" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addGender" placeholder="Giới tính" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <input type="text" id="addUrl" placeholder="Link bài viết Facebook (nếu có)" style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-main);">
+                <textarea id="addContent" placeholder="Nội dung gốc / Tóm tắt..." style="padding: 10px; border: 1px solid var(--card-border); border-radius: 6px; height: 80px; resize: vertical; background: rgba(0,0,0,0.05); color: var(--text-main);"></textarea>
                 
                 <button onclick="submitNewCandidate()" style="padding: 12px; background: #10b981; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px;">
                     💾 Lưu Ứng viên
@@ -273,7 +611,113 @@
     </div>
 
     <!-- Nhúng các file JS -->
-    <script src="../js/sidebar.js"></script>
+    <script src="../js/sidebar_hr.js"></script>
     <script src="../js/candidates.js"></script>
+    
+    <script>
+        // =====================================
+        // SIDEBAR
+        // =====================================
+        function openSidebar() {
+            document.getElementById('sidebarContainer').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('active');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebarContainer').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) closeSidebar();
+        });
+
+        // =====================================
+        // THEME
+        // =====================================
+        function toggleAdminTheme() {
+            const body = document.body;
+            const btn = document.getElementById('modeToggleBtn');
+            body.classList.toggle('light-mode');
+            if (body.classList.contains('light-mode')) {
+                btn.innerText = '☀️';
+                localStorage.setItem('admin_theme', 'light');
+            } else {
+                btn.innerText = '🌙';
+                localStorage.setItem('admin_theme', 'dark');
+            }
+        }
+
+        // =====================================
+        // THÔNG BÁO
+        // =====================================
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById('notificationDropdown');
+            dropdown.classList.toggle('active');
+            if (dropdown.classList.contains('active')) loadNotifications();
+        }
+        document.addEventListener('click', function(event) {
+            const wrapper = document.querySelector('.notification-wrapper');
+            if (wrapper && !wrapper.contains(event.target)) {
+                document.getElementById('notificationDropdown').classList.remove('active');
+            }
+        });
+        function loadNotifications() {
+            fetch('/api/admin/notifications?admin_name=Quản trị viên')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('notificationList');
+                    const badge = document.getElementById('notifBadge');
+                    list.innerHTML = '';
+                    if (data.data.length === 0) {
+                        list.innerHTML = '<div class="notification-item" style="text-align:center; color:var(--text-sub);">Không có thông báo nào.</div>';
+                        badge.style.display = 'none';
+                        return;
+                    }
+                    let unreadCount = 0;
+                    data.data.forEach(n => {
+                        if (n.is_read === 0) unreadCount++;
+                        const div = document.createElement('div');
+                        div.className = 'notification-item';
+                        div.innerHTML = `
+                            <div><strong>${n.title}</strong></div>
+                            <div style="font-size:12px; color:var(--text-sub); margin-top:4px;">${n.content || ''}</div>
+                            <div class="time">${new Date(n.created_at).toLocaleString('vi-VN')}</div>
+                        `;
+                        div.onclick = function() { markRead(n.id); };
+                        list.appendChild(div);
+                    });
+                    if (unreadCount > 0) {
+                        badge.innerText = unreadCount;
+                        badge.style.display = 'block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(err => console.error("Lỗi tải thông báo:", err));
+        }
+        function markRead(id) {
+            fetch(`/api/admin/mark-notification-read/${id}`, { method: 'POST' })
+                .then(() => loadNotifications());
+        }
+        function markAllRead() {
+            document.getElementById('notifBadge').style.display = 'none';
+            loadNotifications();
+        }
+
+        // =====================================
+        // KHỞI TẠO
+        // =====================================
+        document.addEventListener("DOMContentLoaded", function() {
+            const savedTheme = localStorage.getItem('admin_theme');
+            const btn = document.getElementById('modeToggleBtn');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                btn.innerText = '☀️';
+            } else {
+                btn.innerText = '🌙';
+            }
+            
+            loadNotifications();
+        });
+    </script>
 </body>
 </html>

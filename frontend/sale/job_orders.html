@@ -2,49 +2,515 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HelloJob Sale - Đơn hàng</title>
     <link rel="stylesheet" href="../css/style.css">
     <style>
-        .job-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
-        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        /* =========================================
+           1. BIẾN CSS (DARK & LIGHT MODE)
+        ========================================= */
+        :root {
+            --bg-body: #0f172a;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --header-bg: rgba(10, 19, 47, 0.96);
+            --header-border: rgba(80, 150, 255, 0.2);
+            --card-bg: #1e293b;
+            --card-border: #334155;
+            --table-hover: rgba(255,255,255,0.05);
+        }
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --header-bg: #ffffff;
+            --header-border: #e2e8f0;
+            --card-bg: #ffffff;
+            --card-border: #e2e8f0;
+            --table-hover: #f8fafc;
+        }
+
+        /* =========================================
+           2. BASE STYLE
+        ========================================= */
+        * { box-sizing: border-box; }
+        html { min-height: 100%; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            position: relative;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s, color 0.3s;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* =========================================
+           3. LAYOUT (SIDEBAR + NỘI DUNG)
+        ========================================= */
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+        .sidebar-container-fixed {
+            width: 260px;
+            min-width: 260px;
+            background-color: #0f172a;
+            border-right: 1px solid #1e293b;
+            transition: transform 0.3s ease;
+        }
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            min-width: 0;
+        }
+
+        /* Overlay đóng sidebar */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .sidebar-overlay.active { display: block; opacity: 1; }
+
+        /* =========================================
+           4. HEADER
+        ========================================= */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 25px;
+            background: var(--header-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-bottom: 2px solid rgba(0, 210, 255, 0.65);
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.1);
+            gap: 10px;
+        }
+        .page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .page-header h1 {
+            margin: 0;
+            color: var(--text-main);
+            font-size: 24px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .page-header p {
+            margin: 5px 0 0;
+            color: var(--text-sub);
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .btn-toggle-mode {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        .btn-toggle-mode:hover { background: rgba(255,255,255,0.1); }
+
+        /* =========================================
+           5. NÚT BA GẠCH (MOBILE)
+        ========================================= */
+        .btn-hamburger {
+            display: none;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-hamburger:hover { background: rgba(255,255,255,0.1); }
+
+        /* =========================================
+           6. THÔNG BÁO
+        ========================================= */
+        .notification-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-notification {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-notification:hover { background: rgba(255, 255, 255, 0.1); }
+        .btn-notification svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--text-sub);
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.2s;
+        }
+        .btn-notification:hover svg { stroke: var(--text-main); }
+        .notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+            min-width: 16px;
+            text-align: center;
+            line-height: 1.2;
+            pointer-events: none;
+        }
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 120%;
+            right: 0;
+            width: 320px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .notification-dropdown.active { display: block; }
+        .notification-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--card-border);
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+        }
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--card-border);
+            font-size: 13px;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notification-item:hover { background: rgba(0,0,0,0.05); }
+        .notification-item .time { font-size: 11px; color: var(--text-sub); margin-top: 4px; }
+        body.light-mode .btn-notification:hover { background: #f1f5f9; }
+
+        /* =========================================
+           7. NỘI DUNG CHÍNH & BẢNG
+        ========================================= */
+        .content-body {
+            padding: 25px;
+            flex: 1;
+            width: 100%;
+        }
+
+        .job-container { 
+            background: var(--card-bg); 
+            padding: 20px; 
+            border-radius: 12px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            border: 1px solid var(--card-border);
+            width: 100%;
+            overflow-x: auto; /* Cho phép cuộn ngang */
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
+            min-width: 800px; /* Ép bảng rộng để cuộn ngang */
+        }
+
+        th, td { 
+            padding: 12px 15px; 
+            text-align: left; 
+            border-bottom: 1px solid var(--card-border); 
+            font-size: 14px; 
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+
+        th { background: var(--table-hover); color: var(--text-sub); font-weight: 600; }
+
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .badge-active { background: #dcfce7; color: #166534; }
         .badge-closed { background: #fee2e2; color: #991b1b; }
+
+        /* =========================================
+           8. LIGHT MODE OVERRIDES
+        ========================================= */
+        body.light-mode .page-header {
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.05);
+        }
+        body.light-mode .page-header h1 { color: #1e293b !important; text-shadow: none; }
+        body.light-mode .page-header p { color: #64748b !important; }
+        body.light-mode .btn-toggle-mode {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
+
+        /* =========================================
+           9. RESPONSIVE
+        ========================================= */
+        @media (max-width: 768px) {
+            .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
+
+            .sidebar-container-fixed {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 999;
+                transform: translateX(-100%);
+                box-shadow: 2px 0 20px rgba(0,0,0,0.5);
+            }
+            .sidebar-container-fixed.open { transform: translateX(0); }
+
+            .content-body { padding: 12px; }
+
+            .page-header {
+                padding: 10px 12px;
+                gap: 8px;
+                flex-wrap: nowrap;
+            }
+            .page-header-left { gap: 8px; flex: 1; min-width: 0; }
+            .page-header h1 { font-size: 15px; }
+            .page-header p { font-size: 11px; margin-top: 2px; }
+            .header-actions { gap: 6px; }
+            .btn-toggle-mode { padding: 6px 9px; font-size: 15px; }
+            .btn-notification { padding: 6px; }
+            .btn-notification svg { width: 20px; height: 20px; }
+
+            .job-container { padding: 10px; }
+
+            .notification-dropdown {
+                width: 280px;
+                right: -10px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .page-header h1 { font-size: 13px; }
+            .page-header p { display: none; }
+        }
     </style>
 </head>
 <body>
-    <div id="sidebar-container"></div>
 
-    <div class="container">
-        <h1>📦 Danh sách Đơn hàng</h1>
-        <p style="color: #64748b; margin-bottom: 20px;">Các đơn tuyển dụng đang mở để bạn tư vấn cho ứng viên.</p>
+    <!-- OVERLAY -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
-        <div class="job-container">
-            <table id="jobTable">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Tên Đơn Hàng</th>
-                        <th>Công ty</th>
-                        <th>Địa điểm</th>
-                        <th>Chỉ tiêu</th>
-                        <th>Đã tuyển</th>
-                        <th>Trạng thái</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Dữ liệu sẽ được JS đổ vào đây -->
-                </tbody>
-            </table>
+    <div class="main-wrapper">
+        <!-- SIDEBAR -->
+        <div class="sidebar-container-fixed" id="sidebarContainer">
+            <div id="sidebar-container"></div>
+        </div>
+
+        <!-- NỘI DUNG CHÍNH -->
+        <div class="content-wrapper">
+            <!-- HEADER -->
+            <div class="page-header">
+                <div class="page-header-left">
+                    <!-- NÚT BA GẠCH TRÊN HEADER -->
+                    <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
+                    <div style="min-width: 0;">
+                        <h1>📦 Danh sách Đơn hàng</h1>
+                        <p>Các đơn tuyển dụng đang mở để bạn tư vấn cho ứng viên.</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-toggle-mode" onclick="toggleAdminTheme()" id="modeToggleBtn">🌙</button>
+                    <div class="notification-wrapper">
+                        <button class="btn-notification" onclick="toggleNotificationDropdown()" title="Thông báo">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <span>Thông báo</span>
+                                <span style="font-size: 11px; color: #3b82f6; cursor: pointer;" onclick="markAllRead()">Đánh dấu đã đọc</span>
+                            </div>
+                            <div id="notificationList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BODY -->
+            <div class="content-body">
+                <div class="job-container">
+                    <table id="jobTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên Đơn Hàng</th>
+                                <th>Công ty</th>
+                                <th>Địa điểm</th>
+                                <th>Chỉ tiêu</th>
+                                <th>Đã tuyển</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dữ liệu sẽ được JS đổ vào đây -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 
+    <!-- SCRIPT -->
     <script src="../js/sidebar_sale.js"></script>
     <script>
+        // =====================================
+        // SIDEBAR
+        // =====================================
+        function openSidebar() {
+            document.getElementById('sidebarContainer').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('active');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebarContainer').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) closeSidebar();
+        });
+
+        // =====================================
+        // THEME
+        // =====================================
+        function toggleAdminTheme() {
+            const body = document.body;
+            const btn = document.getElementById('modeToggleBtn');
+            body.classList.toggle('light-mode');
+            if (body.classList.contains('light-mode')) {
+                btn.innerText = '☀️';
+                localStorage.setItem('admin_theme', 'light');
+            } else {
+                btn.innerText = '🌙';
+                localStorage.setItem('admin_theme', 'dark');
+            }
+        }
+
+        // =====================================
+        // THÔNG BÁO
+        // =====================================
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById('notificationDropdown');
+            dropdown.classList.toggle('active');
+            if (dropdown.classList.contains('active')) loadNotifications();
+        }
+        document.addEventListener('click', function(event) {
+            const wrapper = document.querySelector('.notification-wrapper');
+            if (wrapper && !wrapper.contains(event.target)) {
+                document.getElementById('notificationDropdown').classList.remove('active');
+            }
+        });
+        function loadNotifications() {
+            fetch('/api/admin/notifications?admin_name=Quản trị viên')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('notificationList');
+                    const badge = document.getElementById('notifBadge');
+                    list.innerHTML = '';
+                    if (data.data.length === 0) {
+                        list.innerHTML = '<div class="notification-item" style="text-align:center; color:var(--text-sub);">Không có thông báo nào.</div>';
+                        badge.style.display = 'none';
+                        return;
+                    }
+                    let unreadCount = 0;
+                    data.data.forEach(n => {
+                        if (n.is_read === 0) unreadCount++;
+                        const div = document.createElement('div');
+                        div.className = 'notification-item';
+                        div.innerHTML = `
+                            <div><strong>${n.title}</strong></div>
+                            <div style="font-size:12px; color:var(--text-sub); margin-top:4px;">${n.content || ''}</div>
+                            <div class="time">${new Date(n.created_at).toLocaleString('vi-VN')}</div>
+                        `;
+                        div.onclick = function() { markRead(n.id); };
+                        list.appendChild(div);
+                    });
+                    if (unreadCount > 0) {
+                        badge.innerText = unreadCount;
+                        badge.style.display = 'block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(err => console.error("Lỗi tải thông báo:", err));
+        }
+        function markRead(id) {
+            fetch(`/api/admin/mark-notification-read/${id}`, { method: 'POST' })
+                .then(() => loadNotifications());
+        }
+        function markAllRead() {
+            document.getElementById('notifBadge').style.display = 'none';
+            loadNotifications();
+        }
+
+        // =====================================
+        // KHỞI TẠO
+        // =====================================
         document.addEventListener("DOMContentLoaded", function() {
+            const savedTheme = localStorage.getItem('admin_theme');
+            const btn = document.getElementById('modeToggleBtn');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                btn.innerText = '☀️';
+            } else {
+                btn.innerText = '🌙';
+            }
+
             loadJobOrders();
+            loadNotifications();
         });
 
         function loadJobOrders() {

@@ -1,3 +1,169 @@
+<style>
+    /* CSS TÙY CHỈNH CHO SIDEBAR ADMIN */
+    .sidebar {
+        width: 260px;
+        min-width: 260px;
+        background-color: #0f172a;
+        color: #cbd5e1;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 20px 0;
+        box-sizing: border-box;
+        position: relative;
+    }
+
+    .sidebar .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 20px 20px 20px;
+        border-bottom: 1px solid #1e293b;
+        margin-bottom: 15px;
+    }
+
+    .sidebar .logo-icon {
+        font-size: 24px;
+        background: #3b82f6;
+        padding: 8px;
+        border-radius: 8px;
+        color: white;
+        flex-shrink: 0;
+    }
+
+    .sidebar .logo-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .sidebar .logo-text h2 {
+        font-size: 16px;
+        margin: 0;
+        color: white;
+    }
+
+    .sidebar .logo-text p {
+        font-size: 12px;
+        margin: 0;
+        color: #94a3b8;
+    }
+
+    /* Nút 3 gạch duy nhất - nằm cạnh logo (chỉ hiện trên mobile) */
+    .sidebar .btn-sidebar-toggle {
+        display: none;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        font-size: 20px;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+        flex-shrink: 0;
+    }
+    .sidebar .btn-sidebar-toggle:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+
+    .sidebar .menu {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 0 10px;
+        overflow-y: auto;
+    }
+
+    .sidebar .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 15px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #94a3b8;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .sidebar .menu-item:hover {
+        background-color: #1e293b;
+        color: white;
+    }
+
+    .sidebar .menu-item.active {
+        background-color: #3b82f6;
+        color: white;
+    }
+
+    .sidebar .menu-item.logout-item {
+        color: white;
+        margin-top: 10px;
+    }
+    .sidebar .menu-item.logout-item:hover {
+        background-color: rgba(239, 68, 68, 0.1) !important;
+        color: #f87171 !important;
+    }
+
+    .sidebar .menu-item .icon {
+        font-size: 18px;
+        width: 24px;
+        text-align: center;
+    }
+
+    .sidebar .user-profile {
+        display: flex;
+        align-items: center;
+        padding: 15px 20px;
+        border-top: 1px solid #1e293b;
+        margin-top: auto;
+    }
+
+    .sidebar .user-profile .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #3b82f6;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        flex-shrink: 0;
+    }
+
+    .sidebar .user-profile .user-info {
+        flex: 1;
+        margin-left: 10px;
+    }
+
+    .sidebar .user-profile .user-info p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+    .sidebar .user-profile .user-info .name {
+        color: white;
+        font-weight: 600;
+    }
+
+    .sidebar .user-profile .user-info .role {
+        color: #64748b;
+        font-size: 11px;
+    }
+
+    @media (max-width: 768px) {
+        .sidebar .btn-sidebar-toggle {
+            display: flex;
+        }
+    }
+</style>
+
 <div class="sidebar">
     <div class="logo">
         <div class="logo-icon">👑</div>
@@ -5,6 +171,8 @@
             <h2>HelloJob</h2>
             <p>Admin Panel</p>
         </div>
+        <!-- Nút ba gạch duy nhất nằm ngay cạnh logo -->
+        <button class="btn-sidebar-toggle" onclick="closeSidebar()" title="Đóng menu">☰</button>
     </div>
     
     <nav class="menu">
@@ -18,6 +186,7 @@
         <a href="/admin/automation" class="menu-item" data-page="automation"><span class="icon">⚙️</span> Automation</a>
         <a href="/admin/data_management" class="menu-item" data-page="data"><span class="icon">🗄️</span> Quản lý Dữ liệu</a>
         <a href="/admin/settings" class="menu-item" data-page="settings"><span class="icon">🔧</span> Cài đặt Hệ thống</a>
+        <a onclick="logout()" class="menu-item logout-item"><span class="icon">🚪</span> Đăng xuất</a>
     </nav>
     
     <div class="user-profile">
@@ -27,4 +196,5 @@
             <p class="role">Quản trị viên</p>
         </div>
     </div>
+    <!-- Đã xóa nút chuyển sáng tối ở đây -->
 </div>

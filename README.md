@@ -42,7 +42,7 @@ crm-job-ungvien/
 │
 ├── frontend/                 # Chứa giao diện người dùng
 │   ├── css/                  # Chứa các file style
-│   ├── js/                   # Chứa logic xử lý giao diện (candidates.js, sidebar.js...)
+│   ├── js/                   # Chứa logic xử lý giao diện (candidates.js, sidebar_hr.js...)
 │   ├── candidates.html       # Trang quản lý danh sách ứng viên
 │   ├── calendar.html         # Trang lịch hẹn (đang phát triển)
 │   ├── kanban.html           # Trang Kanban (đang phát triển)

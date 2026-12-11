@@ -108,6 +108,15 @@
         color: #64748b;
         font-size: 11px;
     }
+    /* Thêm vào trong thẻ <style> của sidebar.html */
+.sidebar .menu-item.logout-item {
+    color: white;
+    margin-top: 10px;
+}
+.sidebar .menu-item.logout-item:hover {
+    background-color: rgba(239, 68, 68, 0.1) !important;
+    color: #f87171 !important;
+}
 </style>
 
 <div class="sidebar">
@@ -159,6 +168,9 @@
             <span class="icon">👤</span> 
             <span>Tài khoản</span>
         </a>
+         <a onclick="logout()" class="menu-item logout-item">
+        <span class="icon">🚪</span> Đăng xuất
+    </a>
     </nav>
     
     <div class="user-profile">

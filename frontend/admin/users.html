@@ -1,484 +1,473 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>HelloJob Admin - Quản lý Nhân sự</title>
-
     <link rel="stylesheet" href="../css/style.css">
-
     <style>
-
         /* =========================================
-           1. BACKGROUND DARK NEON
+           1. BIẾN CSS (DARK & LIGHT MODE)
         ========================================= */
-
-        html {
-            min-height: 100%;
+        :root {
+            --bg-body: #0f172a;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --header-bg: rgba(10, 19, 47, 0.96);
+            --header-border: rgba(80, 150, 255, 0.2);
+            --card-bg: #1e293b;
+            --card-border: #334155;
+        }
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --header-bg: #ffffff;
+            --header-border: #e2e8f0;
+            --card-bg: #ffffff;
+            --card-border: #e2e8f0;
         }
 
+        /* =========================================
+           2. BASE STYLE
+        ========================================= */
+        * { box-sizing: border-box; }
+        html { min-height: 100%; }
         body {
             min-height: 100vh;
             margin: 0;
             position: relative;
-            isolation: isolate;
-            overflow-x: hidden;
-
-            background:
-                radial-gradient(
-                    ellipse at 15% 85%,
-                    rgba(160, 35, 190, 0.55) 0%,
-                    transparent 38%
-                ),
-                radial-gradient(
-                    ellipse at 90% 15%,
-                    rgba(0, 100, 230, 0.5) 0%,
-                    transparent 40%
-                ),
-                radial-gradient(
-                    ellipse at 65% 65%,
-                    rgba(0, 75, 145, 0.25) 0%,
-                    transparent 45%
-                ),
-                linear-gradient(
-                    135deg,
-                    #080d24 0%,
-                    #0a1535 50%,
-                    #06172c 100%
-                );
-
-            background-attachment: fixed;
+            background: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s, color 0.3s;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        /* Lưới công nghệ */
-        body::before {
-            content: "";
+        /* =========================================
+           3. LAYOUT (SIDEBAR + NỘI DUNG)
+        ========================================= */
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%; /* Đảm bảo giãn full width */
+        }
+        .sidebar-container-fixed {
+            width: 260px;
+            min-width: 260px;
+            background-color: #0f172a;
+            border-right: 1px solid #1e293b;
+            transition: transform 0.3s ease;
+        }
+        .content-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            min-width: 0; /* Quan trọng: Để bảng có thể co giãn */
+        }
+
+        /* Overlay đóng sidebar */
+        .sidebar-overlay {
+            display: none;
             position: fixed;
             inset: 0;
-            z-index: -1;
-            pointer-events: none;
-
-            background-image:
-                linear-gradient(
-                    rgba(0, 210, 255, 0.045) 1px,
-                    transparent 1px
-                ),
-                linear-gradient(
-                    90deg,
-                    rgba(0, 210, 255, 0.045) 1px,
-                    transparent 1px
-                );
-
-            background-size: 65px 65px;
-            opacity: 0.6;
+            background: rgba(0, 0, 0, 0.55);
+            z-index: 998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
         }
-
-        /* Ánh sáng tím phía dưới */
-        body::after {
-            content: "";
-            position: fixed;
-            width: 500px;
-            height: 500px;
-            bottom: -250px;
-            left: 10%;
-            z-index: -1;
-            pointer-events: none;
-
-            background: radial-gradient(
-                circle,
-                rgba(185, 35, 210, 0.35),
-                transparent 70%
-            );
-
-            filter: blur(70px);
-        }
-
+        .sidebar-overlay.active { display: block; opacity: 1; }
 
         /* =========================================
-           2. CONTAINER
+           4. HEADER
         ========================================= */
-
-        .container {
-            padding: 20px;
-            position: relative;
-        }
-
-
-        /* =========================================
-           3. HEADER QUẢN LÝ NHÂN SỰ
-        ========================================= */
-
         .page-header {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-
             display: flex;
             justify-content: space-between;
             align-items: center;
-
             padding: 18px 25px;
-            margin-bottom: 25px;
-
-            background: rgba(10, 19, 47, 0.96);
+            background: var(--header-bg);
             backdrop-filter: blur(15px);
             -webkit-backdrop-filter: blur(15px);
-
-            border: 1px solid rgba(80, 150, 255, 0.2);
             border-bottom: 2px solid rgba(0, 210, 255, 0.65);
-
-            border-radius: 0 0 14px 14px;
-
-            box-shadow:
-                0 5px 25px rgba(0, 0, 0, 0.3),
-                0 2px 15px rgba(0, 180, 255, 0.08);
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.1);
+            gap: 10px;
         }
-
-        /* Tiêu đề */
+        .page-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
         .page-header h1 {
             margin: 0;
-
-            color: #ffffff !important;
-
-            font-size: 26px;
+            color: var(--text-main);
+            font-size: 24px;
             font-weight: 700;
-            letter-spacing: 0.3px;
-
-            text-shadow:
-                0 0 15px rgba(0, 180, 255, 0.25);
-        }
-
-        /* Mô tả */
-        .page-header p {
-            margin: 7px 0 0;
-
-            color: #a9c5e8 !important;
-
-            font-size: 14px;
-        }
-
-        /* Nút thêm nhân sự */
-        .page-header .btn-primary {
-            padding: 12px 20px;
-            border-radius: 10px;
             white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-
+        .page-header p {
+            margin: 5px 0 0;
+            color: var(--text-sub);
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .btn-toggle-mode {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+        .btn-toggle-mode:hover { background: rgba(255,255,255,0.1); }
 
         /* =========================================
-           4. BẢNG NHÂN SỰ
+           5. NÚT BA GẠCH (MOBILE)
         ========================================= */
+        .btn-hamburger {
+            display: none;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            line-height: 1;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-hamburger:hover { background: rgba(255,255,255,0.1); }
+
+        /* =========================================
+           6. THÔNG BÁO
+        ========================================= */
+        .notification-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-notification {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-notification:hover { background: rgba(255, 255, 255, 0.1); }
+        .btn-notification svg {
+            width: 24px;
+            height: 24px;
+            stroke: var(--text-sub);
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.2s;
+        }
+        .btn-notification:hover svg { stroke: var(--text-main); }
+        .notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+            min-width: 16px;
+            text-align: center;
+            line-height: 1.2;
+            pointer-events: none;
+        }
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 120%;
+            right: 0;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .notification-dropdown.active { display: block; }
+        .notification-header {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            justify-content: space-between;
+        }
+        .notification-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+            color: #334155;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .notification-item:hover { background: #f8fafc; }
+        .notification-item .time { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+        body.light-mode .btn-notification:hover { background: #f1f5f9; }
+
+        /* =========================================
+           7. NỘI DUNG CHÍNH (ĐÃ FIX RESPONSIVE)
+        ========================================= */
+        .content-body {
+            padding: 25px;
+            flex: 1;
+            width: 100%; /* Giãn full chiều rộng trên PC */
+        }
 
         .user-container {
             background: white;
             padding: 20px;
             border-radius: 12px;
-
-            box-shadow:
-                0 1px 3px rgba(0,0,0,0.05);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: background 0.3s;
+            width: 100%; /* Giãn full */
+            overflow-x: auto; /* Cho phép cuộn ngang nếu bảng quá dài */
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 20px; 
         }
 
         th, td {
             padding: 12px 15px;
             text-align: left;
-
             border-bottom: 1px solid #e2e8f0;
-
             font-size: 14px;
+            color: #334155;
         }
 
-        th {
-            background: #f8fafc;
-            color: #475569;
-            font-weight: 600;
-        }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
 
+        /* Badge */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-admin { background: #fee2e2; color: #991b1b; }
+        .badge-hr { background: #dcfce7; color: #166534; }
+        .badge-sale { background: #e0f2fe; color: #0369a1; }
+        .badge-manager { background: #f3e8ff; color: #6b21a8; }
+        .badge-locked { background: #e2e8f0; color: #64748b; }
 
-        /* =========================================
-           5. BADGE PHÂN QUYỀN
-        ========================================= */
-
-        .badge {
-            padding: 4px 10px;
-            border-radius: 20px;
-
-            font-size: 12px;
-            font-weight: 600;
-        }
-
-        .badge-admin {
-            background: #fee2e2;
-            color: #991b1b;
-        }
-
-        .badge-hr {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .badge-sale {
-            background: #e0f2fe;
-            color: #0369a1;
-        }
-
-        .badge-manager {
-            background: #f3e8ff;
-            color: #6b21a8;
-        }
-
-        .badge-locked {
-            background: #e2e8f0;
-            color: #64748b;
-        }
-
-
-        /* =========================================
-           6. MODAL CSS
-        ========================================= */
-
+        /* Modal */
         .modal-overlay {
             display: none;
-
             position: fixed;
-            top: 0;
-            left: 0;
-
-            width: 100%;
-            height: 100%;
-
+            top: 0; left: 0;
+            width: 100%; height: 100%;
             background: rgba(0,0,0,0.5);
-
             z-index: 1000;
-
             justify-content: center;
             align-items: center;
         }
-
         .modal-content {
             background: white;
-
             width: 450px;
             max-width: calc(100% - 48px);
-
             padding: 24px;
-
             border-radius: 12px;
-
             position: relative;
         }
-
         .modal-close {
             position: absolute;
-
-            top: 15px;
-            right: 20px;
-
-            border: none;
-            background: none;
-
-            font-size: 24px;
-
-            cursor: pointer;
-
+            top: 15px; right: 20px;
+            border: none; background: none;
+            font-size: 24px; cursor: pointer;
             color: #64748b;
         }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
+        .form-group { margin-bottom: 15px; }
         .form-group label {
             display: block;
-
             margin-bottom: 5px;
-
-            font-weight: 600;
-            font-size: 13px;
-
+            font-weight: 600; font-size: 13px;
             color: #475569;
         }
-
-        .form-group input,
-        .form-group select {
-            width: 100%;
-
-            padding: 10px;
-
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-
-            outline: none;
-
-            box-sizing: border-box;
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px;
+            border: 1px solid #cbd5e1; border-radius: 6px;
+            outline: none; box-sizing: border-box;
         }
-
 
         /* =========================================
-           7. RESPONSIVE ĐIỆN THOẠI
+           8. LIGHT MODE
         ========================================= */
+        body.light-mode {
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        body.light-mode .page-header {
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.05);
+        }
+        body.light-mode .page-header h1 { color: #1e293b !important; text-shadow: none; }
+        body.light-mode .page-header p { color: #64748b !important; }
+        body.light-mode .btn-toggle-mode {
+            background: #f1f5f9;
+            border-color: #e2e8f0;
+            color: #1e293b;
+        }
 
+        /* =========================================
+           9. RESPONSIVE
+        ========================================= */
         @media (max-width: 768px) {
+            .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
 
-            .container {
-                padding: 12px;
+            .sidebar-container-fixed {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100vh;
+                z-index: 999;
+                transform: translateX(-100%);
+                box-shadow: 2px 0 20px rgba(0,0,0,0.5);
             }
+            .sidebar-container-fixed.open { transform: translateX(0); }
+
+            /* Giảm padding để nội dung rộng rãi hơn trên mobile */
+            .content-body { padding: 12px; }
 
             .page-header {
-                padding: 15px;
-                gap: 12px;
-                flex-wrap: wrap;
+                padding: 10px 12px;
+                gap: 8px;
+                flex-wrap: nowrap;
             }
+            .page-header-left { gap: 8px; flex: 1; min-width: 0; }
+            .page-header h1 { font-size: 15px; }
+            .page-header p { font-size: 11px; margin-top: 2px; }
+            .header-actions { gap: 6px; }
+            .btn-toggle-mode { padding: 6px 9px; font-size: 15px; }
+            .btn-notification { padding: 6px; }
+            .btn-notification svg { width: 20px; height: 20px; }
 
-            .page-header h1 {
-                font-size: 21px;
-            }
+            .user-container { padding: 10px; }
+            /* Đảm bảo bảng không bị vỡ trên mobile */
+            table { min-width: 600px; }
 
-            .page-header p {
-                font-size: 12px;
-            }
-
-            .user-container {
-                overflow-x: auto;
-                padding: 12px;
-            }
-
-            table {
-                min-width: 750px;
-            }
-
-            .page-header .btn-primary {
-                padding: 10px 14px;
+            .notification-dropdown {
+                width: 280px;
+                right: -10px;
             }
         }
 
+        @media (max-width: 380px) {
+            .page-header h1 { font-size: 13px; }
+            .page-header p { display: none; }
+        }
     </style>
 </head>
-
 <body>
 
-    <!-- SIDEBAR -->
-    <div id="sidebar-container"></div>
+    <!-- OVERLAY -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
+    <div class="main-wrapper">
+        <!-- SIDEBAR -->
+        <div class="sidebar-container-fixed" id="sidebarContainer">
+            <div id="sidebar-container"></div>
+        </div>
 
-    <!-- =====================================
-         NỘI DUNG CHÍNH
-    ====================================== -->
-
-    <div class="container">
-
-        <!-- HEADER CỐ ĐỊNH -->
-
-        <div class="page-header">
-
-            <div>
-                <h1>👥 Quản lý Nhân sự</h1>
-
-                <p>
-                    Tạo tài khoản, phân quyền và quản lý nhân viên.
-                </p>
+        <!-- NỘI DUNG CHÍNH -->
+        <div class="content-wrapper">
+            <!-- HEADER -->
+            <div class="page-header">
+                <div class="page-header-left">
+                    <!-- NÚT BA GẠCH TRÊN HEADER -->
+                    <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
+                    <div style="min-width: 0;">
+                        <h1>👥 Quản lý Nhân sự</h1>
+                        <p>Tạo tài khoản, phân quyền và quản lý nhân viên.</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-toggle-mode" onclick="toggleAdminTheme()" id="modeToggleBtn">🌙</button>
+                    <div class="notification-wrapper">
+                        <button class="btn-notification" onclick="toggleNotificationDropdown()" title="Thông báo">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span class="notification-badge" id="notifBadge" style="display: none;">0</span>
+                        </button>
+                        <div class="notification-dropdown" id="notificationDropdown">
+                            <div class="notification-header">
+                                <span>Thông báo</span>
+                                <span style="font-size: 11px; color: #3b82f6; cursor: pointer;" onclick="markAllRead()">Đánh dấu đã đọc</span>
+                            </div>
+                            <div id="notificationList"></div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <button
-                onclick="openUserModal()"
-                class="btn-primary"
-            >
-                ➕ Thêm nhân sự
-            </button>
-
+            <!-- BẢNG NHÂN SỰ -->
+            <div class="content-body">
+                <div class="user-container">
+                    <table id="userTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên đăng nhập</th>
+                                <th>Họ tên</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày tạo</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Dữ liệu được JS đổ vào đây -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
-
-
-        <!-- =====================================
-             BẢNG DANH SÁCH NHÂN SỰ
-        ====================================== -->
-
-        <div class="user-container">
-
-            <table id="userTable">
-
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Tên đăng nhập</th>
-                        <th>Họ tên</th>
-                        <th>Vai trò</th>
-                        <th>Trạng thái</th>
-                        <th>Ngày tạo</th>
-                        <th>Hành động</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <!-- Dữ liệu được JS đổ vào đây -->
-                </tbody>
-
-            </table>
-
-        </div>
-
     </div>
 
-
-    <!-- =====================================
-         MODAL THÊM NHÂN SỰ
-    ====================================== -->
-
+    <!-- MODAL THÊM NHÂN SỰ -->
     <div class="modal-overlay" id="userModal">
-
         <div class="modal-content">
-
-            <button
-                class="modal-close"
-                onclick="closeUserModal()"
-            >
-                &times;
-            </button>
-
-            <h2 style="margin-top: 0;">
-                ➕ Thêm Nhân sự Mới
-            </h2>
-
+            <button class="modal-close" onclick="closeUserModal()">&times;</button>
+            <h2 style="margin-top: 0;">➕ Thêm Nhân sự Mới</h2>
             <div class="form-group">
                 <label>Tên đăng nhập</label>
-
-                <input
-                    type="text"
-                    id="newUsername"
-                    placeholder="VD: hr_nguyena"
-                >
+                <input type="text" id="newUsername" placeholder="VD: hr_nguyena">
             </div>
-
             <div class="form-group">
                 <label>Mật khẩu</label>
-
-                <input
-                    type="password"
-                    id="newPassword"
-                    placeholder="Nhập mật khẩu..."
-                >
+                <input type="password" id="newPassword" placeholder="Nhập mật khẩu...">
             </div>
-
             <div class="form-group">
                 <label>Họ và tên</label>
-
-                <input
-                    type="text"
-                    id="newFullName"
-                    placeholder="VD: Nguyễn Văn A"
-                >
+                <input type="text" id="newFullName" placeholder="VD: Nguyễn Văn A">
             </div>
-
             <div class="form-group">
                 <label>Vai trò</label>
-
                 <select id="newRole">
                     <option value="hr">HR (Nhân sự)</option>
                     <option value="sale">Sale (Kinh doanh)</option>
@@ -486,503 +475,286 @@
                     <option value="admin">Admin (Quản trị)</option>
                 </select>
             </div>
-
-            <button
-                onclick="submitNewUser()"
-                style="
-                    width: 100%;
-                    padding: 12px;
-                    background: #10b981;
-                    color: white;
-                    border: none;
-                    border-radius: 6px;
-                    font-weight: bold;
-                    cursor: pointer;
-                    margin-top: 10px;
-                "
-            >
+            <button onclick="submitNewUser()" style="width: 100%; padding: 12px; background: #10b981; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px;">
                 💾 Lưu Nhân sự
             </button>
-
         </div>
-
     </div>
 
-
-    <!-- =====================================
-         MODAL ĐẶT LẠI MẬT KHẨU
-    ====================================== -->
-
+    <!-- MODAL ĐẶT LẠI MẬT KHẨU -->
     <div class="modal-overlay" id="resetPasswordModal">
-
         <div class="modal-content">
-
-            <button
-                class="modal-close"
-                onclick="closeResetPasswordModal()"
-            >
-                &times;
-            </button>
-
-            <h2 style="margin-top: 0;">
-                🔑 Đặt lại Mật khẩu
-            </h2>
-
-            <input
-                type="hidden"
-                id="resetUserId"
-            >
-
-            <p>
-                Nhập mật khẩu mới cho tài khoản:
-                <strong id="resetUsername"></strong>
-            </p>
-
+            <button class="modal-close" onclick="closeResetPasswordModal()">&times;</button>
+            <h2 style="margin-top: 0;">🔑 Đặt lại Mật khẩu</h2>
+            <input type="hidden" id="resetUserId">
+            <p>Nhập mật khẩu mới cho tài khoản: <strong id="resetUsername"></strong></p>
             <div class="form-group">
-
                 <label>Mật khẩu mới</label>
-
-                <input
-                    type="password"
-                    id="newPasswordReset"
-                    placeholder="Nhập mật khẩu mới..."
-                >
-
+                <input type="password" id="newPasswordReset" placeholder="Nhập mật khẩu mới...">
             </div>
-
-            <button
-                onclick="submitResetPassword()"
-                style="
-                    width: 100%;
-                    padding: 12px;
-                    background: #f59e0b;
-                    color: white;
-                    border: none;
-                    border-radius: 6px;
-                    font-weight: bold;
-                    cursor: pointer;
-                    margin-top: 10px;
-                "
-            >
+            <button onclick="submitResetPassword()" style="width: 100%; padding: 12px; background: #f59e0b; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px;">
                 💾 Đặt lại Mật khẩu
             </button>
-
         </div>
-
     </div>
 
-
-    <!-- =====================================
-         JAVASCRIPT
-    ====================================== -->
-
+    <!-- SCRIPT -->
     <script src="../js/sidebar_admin.js"></script>
-
     <script>
+        // =====================================
+        // SIDEBAR
+        // =====================================
+        function openSidebar() {
+            document.getElementById('sidebarContainer').classList.add('open');
+            document.getElementById('sidebarOverlay').classList.add('active');
+        }
+        function closeSidebar() {
+            document.getElementById('sidebarContainer').classList.remove('open');
+            document.getElementById('sidebarOverlay').classList.remove('active');
+        }
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) closeSidebar();
+        });
+
+        // =====================================
+        // THEME
+        // =====================================
+        function toggleAdminTheme() {
+            const body = document.body;
+            const btn = document.getElementById('modeToggleBtn');
+            body.classList.toggle('light-mode');
+            if (body.classList.contains('light-mode')) {
+                btn.innerText = '☀️';
+                localStorage.setItem('admin_theme', 'light');
+            } else {
+                btn.innerText = '🌙';
+                localStorage.setItem('admin_theme', 'dark');
+            }
+        }
+
+        // =====================================
+        // THÔNG BÁO
+        // =====================================
+        function toggleNotificationDropdown() {
+            const dropdown = document.getElementById('notificationDropdown');
+            dropdown.classList.toggle('active');
+            if (dropdown.classList.contains('active')) loadNotifications();
+        }
+        document.addEventListener('click', function(event) {
+            const wrapper = document.querySelector('.notification-wrapper');
+            if (wrapper && !wrapper.contains(event.target)) {
+                document.getElementById('notificationDropdown').classList.remove('active');
+            }
+        });
+        function loadNotifications() {
+            fetch('/api/admin/notifications?admin_name=Quản trị viên')
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('notificationList');
+                    const badge = document.getElementById('notifBadge');
+                    list.innerHTML = '';
+                    if (data.data.length === 0) {
+                        list.innerHTML = '<div class="notification-item" style="text-align:center; color:#94a3b8;">Không có thông báo nào.</div>';
+                        badge.style.display = 'none';
+                        return;
+                    }
+                    let unreadCount = 0;
+                    data.data.forEach(n => {
+                        if (n.is_read === 0) unreadCount++;
+                        const div = document.createElement('div');
+                        div.className = 'notification-item';
+                        div.innerHTML = `
+                            <div><strong>${n.title}</strong></div>
+                            <div style="font-size:12px; color:#64748b; margin-top:4px;">${n.content || ''}</div>
+                            <div class="time">${new Date(n.created_at).toLocaleString('vi-VN')}</div>
+                        `;
+                        div.onclick = function() { markRead(n.id); };
+                        list.appendChild(div);
+                    });
+                    if (unreadCount > 0) {
+                        badge.innerText = unreadCount;
+                        badge.style.display = 'block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                })
+                .catch(err => console.error("Lỗi tải thông báo:", err));
+        }
+        function markRead(id) {
+            fetch(`/api/admin/mark-notification-read/${id}`, { method: 'POST' })
+                .then(() => loadNotifications());
+        }
+        function markAllRead() {
+            document.getElementById('notifBadge').style.display = 'none';
+            loadNotifications();
+        }
 
         // =====================================
         // KHỞI TẠO
         // =====================================
-
         document.addEventListener("DOMContentLoaded", function() {
+            const savedTheme = localStorage.getItem('admin_theme');
+            const btn = document.getElementById('modeToggleBtn');
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                btn.innerText = '☀️';
+            } else {
+                btn.innerText = '🌙';
+            }
             loadUsers();
+            loadNotifications();
         });
-
 
         // =====================================
         // TẢI DANH SÁCH NHÂN SỰ
         // =====================================
-
         function loadUsers() {
-
             fetch('/api/admin/users')
-
                 .then(res => res.json())
-
                 .then(data => {
-
                     const tbody = document.querySelector('#userTable tbody');
-
                     tbody.innerHTML = '';
-
                     if (data.data.length === 0) {
-
-                        tbody.innerHTML = `
-                            <tr>
-                                <td colspan="7" style="text-align:center;">
-                                    Chưa có nhân sự nào.
-                                </td>
-                            </tr>
-                        `;
-
+                        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">Chưa có nhân sự nào.</td></tr>`;
                         return;
                     }
-
                     data.data.forEach(user => {
-
                         let badgeClass = 'badge-hr';
-
-                        if (user.role === 'admin') {
-                            badgeClass = 'badge-admin';
-                        }
-                        else if (user.role === 'sale') {
-                            badgeClass = 'badge-sale';
-                        }
-                        else if (user.role === 'manager') {
-                            badgeClass = 'badge-manager';
-                        }
+                        if (user.role === 'admin') badgeClass = 'badge-admin';
+                        else if (user.role === 'sale') badgeClass = 'badge-sale';
+                        else if (user.role === 'manager') badgeClass = 'badge-manager';
 
                         const isActive = user.is_active !== 0;
-
                         const statusBadge = isActive
                             ? `<span class="badge badge-hr">Hoạt động</span>`
                             : `<span class="badge badge-locked">Đã khóa</span>`;
 
                         const tr = document.createElement('tr');
-
                         tr.innerHTML = `
-
                             <td>#${user.id}</td>
-
+                            <td><strong>${user.username}</strong></td>
+                            <td>${user.full_name || 'N/A'}</td>
+                            <td><span class="badge ${badgeClass}">${user.role.toUpperCase()}</span></td>
+                            <td>${statusBadge}</td>
+                            <td>${user.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : 'N/A'}</td>
                             <td>
-                                <strong>${user.username}</strong>
-                            </td>
-
-                            <td>
-                                ${user.full_name || 'N/A'}
-                            </td>
-
-                            <td>
-                                <span class="badge ${badgeClass}">
-                                    ${user.role.toUpperCase()}
-                                </span>
-                            </td>
-
-                            <td>
-                                ${statusBadge}
-                            </td>
-
-                            <td>
-                                ${
-                                    user.created_at
-                                    ? new Date(user.created_at).toLocaleDateString('vi-VN')
-                                    : 'N/A'
-                                }
-                            </td>
-
-                            <td>
-
                                 ${user.username !== 'admin' ? `
-
-                                    <button
-                                        onclick="toggleStatus(${user.id}, ${isActive})"
-                                        style="
-                                            padding: 4px 8px;
-                                            background: ${isActive ? '#f59e0b' : '#10b981'};
-                                            color: white;
-                                            border: none;
-                                            border-radius: 4px;
-                                            cursor: pointer;
-                                        "
-                                    >
+                                    <button onclick="toggleStatus(${user.id}, ${isActive})" style="padding: 4px 8px; background: ${isActive ? '#f59e0b' : '#10b981'}; color: white; border: none; border-radius: 4px; cursor: pointer;">
                                         ${isActive ? 'Khóa' : 'Mở khóa'}
                                     </button>
-
-
-                                    <button
-                                        onclick="openResetPasswordModal(${user.id}, '${user.username}')"
-                                        style="
-                                            padding: 4px 8px;
-                                            background: #8b5cf6;
-                                            color: white;
-                                            border: none;
-                                            border-radius: 4px;
-                                            cursor: pointer;
-                                        "
-                                    >
+                                    <button onclick="openResetPasswordModal(${user.id}, '${user.username}')" style="padding: 4px 8px; background: #8b5cf6; color: white; border: none; border-radius: 4px; cursor: pointer;">
                                         Đổi MK
                                     </button>
-
-
-                                    <button
-                                        onclick="deleteUser(${user.id})"
-                                        style="
-                                            padding: 4px 8px;
-                                            background: #ef4444;
-                                            color: white;
-                                            border: none;
-                                            border-radius: 4px;
-                                            cursor: pointer;
-                                        "
-                                    >
+                                    <button onclick="deleteUser(${user.id})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">
                                         Xóa
                                     </button>
-
-                                ` : `
-
-                                    <span style="color:#94a3b8; font-size:12px;">
-                                        Không thể sửa
-                                    </span>
-
-                                `}
-
+                                ` : `<span style="color:#94a3b8; font-size:12px;">Không thể sửa</span>`}
                             </td>
-
                         `;
-
                         tbody.appendChild(tr);
-
                     });
-
                 })
-
-                .catch(err => {
-                    console.error("Lỗi tải danh sách nhân sự:", err);
-                });
-
+                .catch(err => console.error("Lỗi tải danh sách nhân sự:", err));
         }
 
-
         // =====================================
-        // MODAL THÊM NHÂN SỰ
+        // CÁC HÀM XỬ LÝ
         // =====================================
-
-        function openUserModal() {
-
-            document.getElementById('userModal').style.display = 'flex';
-
-        }
-
-        function closeUserModal() {
-
-            document.getElementById('userModal').style.display = 'none';
-
-        }
-
-
-        // =====================================
-        // THÊM NHÂN SỰ
-        // =====================================
+        function openUserModal() { document.getElementById('userModal').style.display = 'flex'; }
+        function closeUserModal() { document.getElementById('userModal').style.display = 'none'; }
 
         function submitNewUser() {
-
             const username = document.getElementById('newUsername').value.trim();
-
             const password = document.getElementById('newPassword').value.trim();
-
             const fullName = document.getElementById('newFullName').value.trim();
-
             const role = document.getElementById('newRole').value;
 
-
             if (!username || !password || !fullName) {
-
                 alert("Vui lòng nhập đầy đủ thông tin!");
-
                 return;
             }
-
 
             fetch('/api/admin/add-user', {
-
                 method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-
-                body: JSON.stringify({
-                    username,
-                    password,
-                    full_name: fullName,
-                    role
-                })
-
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password, full_name: fullName, role })
             })
-
             .then(res => res.json())
-
             .then(data => {
-
                 if (data.status === 'success') {
-
                     alert("✅ Đã thêm nhân sự thành công!");
-
                     closeUserModal();
-
                     loadUsers();
-
                 } else {
-
                     alert("Lỗi: " + data.message);
-
                 }
-
             });
-
         }
-
-
-        // =====================================
-        // XÓA NHÂN SỰ
-        // =====================================
 
         function deleteUser(userId) {
-
-            if (!confirm("Bạn có chắc chắn muốn xóa nhân sự này?")) {
-                return;
-            }
-
-            fetch(`/api/admin/delete-user/${userId}`, {
-
-                method: 'DELETE'
-
-            })
-
-            .then(res => res.json())
-
-            .then(data => {
-
-                if (data.status === 'success') {
-
-                    alert("✅ Đã xóa nhân sự!");
-
-                    loadUsers();
-
-                } else {
-
-                    alert("Lỗi: " + data.message);
-
-                }
-
-            });
-
+            if (!confirm("Bạn có chắc chắn muốn xóa nhân sự này?")) return;
+            fetch(`/api/admin/delete-user/${userId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        alert("✅ Đã xóa nhân sự!");
+                        loadUsers();
+                    } else {
+                        alert("Lỗi: " + data.message);
+                    }
+                });
         }
-
-
-        // =====================================
-        // KHÓA / MỞ KHÓA TÀI KHOẢN
-        // =====================================
 
         function toggleStatus(userId, isActive) {
-
             const newStatus = !isActive;
-
             fetch('/api/admin/toggle-user-status', {
-
                 method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-
-                body: JSON.stringify({
-                    user_id: userId,
-                    is_active: newStatus
-                })
-
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId, is_active: newStatus })
             })
-
             .then(res => res.json())
-
             .then(data => {
-
                 if (data.status === 'success') {
-
                     alert("✅ " + data.message);
-
                     loadUsers();
-
                 } else {
-
                     alert("Lỗi: " + data.message);
-
                 }
-
             });
-
         }
-
-
-        // =====================================
-        // MODAL ĐẶT LẠI MẬT KHẨU
-        // =====================================
 
         function openResetPasswordModal(userId, username) {
-
             document.getElementById('resetUserId').value = userId;
-
             document.getElementById('resetUsername').innerText = username;
-
             document.getElementById('newPasswordReset').value = '';
-
             document.getElementById('resetPasswordModal').style.display = 'flex';
-
         }
-
-
-        function closeResetPasswordModal() {
-
-            document.getElementById('resetPasswordModal').style.display = 'none';
-
-        }
-
-
-        // =====================================
-        // ĐẶT LẠI MẬT KHẨU
-        // =====================================
+        function closeResetPasswordModal() { document.getElementById('resetPasswordModal').style.display = 'none'; }
 
         function submitResetPassword() {
-
             const userId = document.getElementById('resetUserId').value;
-
             const newPassword = document.getElementById('newPasswordReset').value.trim();
 
-
             if (!newPassword) {
-
                 alert("Vui lòng nhập mật khẩu mới!");
-
                 return;
             }
 
-
             fetch('/api/admin/reset-password', {
-
                 method: 'POST',
-
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-
-                body: JSON.stringify({
-                    user_id: parseInt(userId),
-                    new_password: newPassword
-                })
-
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: parseInt(userId), new_password: newPassword })
             })
-
             .then(res => res.json())
-
             .then(data => {
-
                 if (data.status === 'success') {
-
                     alert("✅ Đã đặt lại mật khẩu!");
-
                     closeResetPasswordModal();
-
                 } else {
-
                     alert("Lỗi: " + data.message);
-
                 }
-
             });
-
         }
-
     </script>
-
 </body>
 </html>

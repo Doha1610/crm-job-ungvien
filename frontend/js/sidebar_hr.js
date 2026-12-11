@@ -1,4 +1,4 @@
-// frontend/js/sidebar.js
+// frontend/js/sidebar_hr.js
 
 // Hàm tự động tải sidebar vào một thẻ div có id="sidebar-container"
 document.addEventListener("DOMContentLoaded", function() {
@@ -37,3 +37,10 @@ document.addEventListener("DOMContentLoaded", function() {
             .catch(error => console.error('Lỗi tải sidebar:', error));
     }
 });
+function logout() {
+    // Xóa thông tin người dùng khỏi localStorage
+    localStorage.removeItem('currentUser');
+    
+    // Chuyển hướng về trang đăng nhập
+    window.location.replace('/login');
+}
