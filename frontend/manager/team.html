@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelloJob Manager - Quản lý Đội nhóm</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        /* Copy CSS từ file index.html của Manager (để đồng bộ) */
+        :root {
+            --bg-body: #0f172a;
+            --text-main: #ffffff;
+            --text-sub: #94a3b8;
+            --header-bg: rgba(10, 19, 47, 0.96);
+            --card-bg: #1e293b;
+            --card-border: #334155;
+        }
+        body.light-mode {
+            --bg-body: #f1f5f9;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --header-bg: #ffffff;
+            --card-bg: #ffffff;
+            --card-border: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh; margin: 0; background: var(--bg-body); color: var(--text-main);
+            transition: background 0.3s, color 0.3s; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .main-wrapper { display: flex; min-height: 100vh; width: 100%; }
+        .sidebar-container-fixed { width: 260px; min-width: 260px; background-color: #0f172a; border-right: 1px solid #1e293b; }
+        .content-wrapper { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; min-width: 0; }
+        .page-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 18px 25px; background: var(--header-bg); backdrop-filter: blur(15px);
+            border-bottom: 2px solid rgba(0, 210, 255, 0.65); gap: 10px;
+        }
+        .page-header h1 { margin: 0; color: var(--text-main); font-size: 24px; font-weight: 700; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .btn-toggle-mode {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            color: var(--text-main); padding: 8px 12px; border-radius: 8px; cursor: pointer;
+        }
+        .content-body { padding: 25px; flex: 1; width: 100%; }
+        
+        .table-container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #334155; }
+        th { background: #f8fafc; color: #475569; font-weight: 600; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-sale { background: #e0f2fe; color: #0369a1; }
+        .badge-hr { background: #dcfce7; color: #166534; }
+
+        body.light-mode { background: #f1f5f9; }
+        body.light-mode .page-header { background: #ffffff; border-bottom: 2px solid #e2e8f0; }
+        body.light-mode .btn-toggle-mode { background: #f1f5f9; border-color: #e2e8f0; color: #1e293b; }
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+        <div class="sidebar-container-fixed" id="sidebarContainer">
+            <div id="sidebar-container"></div>
+        </div>
+
+        <div class="content-wrapper">
+            <div class="page-header">
+                <div>
+                    <h1>👥 Quản lý Đội nhóm</h1>
+                    <p style="margin: 5px 0 0; color: var(--text-sub);">Xem và phân công lại Lead cho nhân viên.</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-toggle-mode" onclick="toggleAdminTheme()" id="modeToggleBtn">🌙</button>
+                </div>
+            </div>
+
+            <div class="content-body">
+                <!-- Bảng nhân viên -->
+                <div class="table-container">
+                    <h3 style="margin-top: 0; color: #1e293b;">Danh sách Nhân viên</h3>
+                    <table id="teamTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Họ tên</th>
+                                <th>Tên đăng nhập</th>
+                                <th>Vai trò</th>
+                                <th>Số Lead phụ trách</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Bảng Lead chưa phân công -->
+                <div class="table-container">
+                    <h3 style="margin-top: 0; color: #1e293b;">Lead chưa phân công</h3>
+                    <table id="unassignedTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tên ứng viên</th>
+                                <th>Visa</th>
+                                <th>Địa điểm</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/sidebar_manager.js"></script>
+    <script>
+        function toggleAdminTheme() {
+            const body = document.body;
+            const btn = document.getElementById('modeToggleBtn');
+            body.classList.toggle('light-mode');
+            btn.innerText = body.classList.contains('light-mode') ? '☀️' : '🌙';
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            loadTeam();
+            loadUnassigned();
+        });
+
+        function loadTeam() {
+            fetch('/api/manager/team-members')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#teamTable tbody');
+                    tbody.innerHTML = '';
+                    data.data.forEach(u => {
+                        let badgeClass = u.role === 'sale' ? 'badge-sale' : 'badge-hr';
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${u.id}</td>
+                            <td><strong>${u.full_name}</strong></td>
+                            <td>${u.username}</td>
+                            <td><span class="badge ${badgeClass}">${u.role.toUpperCase()}</span></td>
+                            <td>${u.total_leads}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                });
+        }
+
+        function loadUnassigned() {
+            fetch('/api/manager/unassigned-leads')
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector('#unassignedTable tbody');
+                    tbody.innerHTML = '';
+                    if (data.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Không có Lead nào chưa phân công.</td></tr>';
+                        return;
+                    }
+                    data.data.forEach(c => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${c.id}</td>
+                            <td><strong>${c.nguoi_gui || 'N/A'}</strong></td>
+                            <td>${c.visa_mong_muon || 'N/A'}</td>
+                            <td>📍 ${c.dia_diem || 'N/A'}</td>
+                            <td>
+                                <select id="sale-select-${c.id}" style="padding: 4px; border-radius: 4px; border: 1px solid #cbd5e1;">
+                                    <option value="">-- Chọn nhân viên --</option>
+                                </select>
+                                <button onclick="reassignLead(${c.id})" style="padding: 4px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">Gán</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                    
+                    // Đổ danh sách nhân viên vào các ô select
+                    fetch('/api/manager/team-members')
+                        .then(res => res.json())
+                        .then(teamData => {
+                            const selects = document.querySelectorAll('select[id^="sale-select-"]');
+                            selects.forEach(select => {
+                                select.innerHTML = '<option value="">-- Chọn nhân viên --</option>';
+                                teamData.data.forEach(u => {
+                                    const option = document.createElement('option');
+                                    option.value = u.full_name;
+                                    option.textContent = `${u.full_name} (${u.role})`;
+                                    select.appendChild(option);
+                                });
+                            });
+                        });
+                });
+        }
+
+        function reassignLead(candidateId) {
+            const select = document.getElementById(`sale-select-${candidateId}`);
+            const newSale = select.value;
+            if (!newSale) {
+                alert("Vui lòng chọn nhân viên!");
+                return;
+            }
+
+            fetch('/api/manager/reassign-lead', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ candidate_id: candidateId, new_sale_name: newSale })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ " + data.message);
+                    loadUnassigned(); // Tải lại
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
