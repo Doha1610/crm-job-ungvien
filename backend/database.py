@@ -486,7 +486,43 @@ def add_email_column():
             print(f"❌ Lỗi: {e}")
     finally:
         conn.close()
-        
+
+def create_notification(user_name, title, content):
+    """Tạo một thông báo mới cho người dùng"""
+    try:
+        conn = get_connection()
+        c = conn.cursor()
+        c.execute("""
+            INSERT INTO notifications (user_name, title, content)
+            VALUES (?, ?, ?)
+        """, (user_name, title, content))
+        conn.commit()
+        conn.close()
+        print(f"✅ Đã tạo thông báo cho {user_name}: {title}")
+        return True
+    except Exception as e:
+        print(f"❌ Lỗi tạo thông báo: {e}")
+        return False
+
+def create_interviews_table():
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS interviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            candidate_id INTEGER NOT NULL,
+            interviewer_id INTEGER NOT NULL,
+            title TEXT,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            status TEXT DEFAULT 'scheduled',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (interviewer_id, start_time) 
+        )
+    """)
+    conn.commit()
+    conn.close()
+
 if __name__ == "__main__":
     test_connection()
     add_status_column_if_not_exists()
@@ -504,6 +540,9 @@ if __name__ == "__main__":
     create_notifications_table()
     add_is_active_column()  
     add_email_column()
+    create_tasks_table()
+    create_interviews_table() 
+
     print("\n--- Test cập nhật trạng thái ---")
     update_status(1, "Đã liên hệ")
     print("✅ Đã chạy test update_status thành công!")
