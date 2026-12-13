@@ -44,7 +44,7 @@
         }
 
         /* =========================================
-           3. LAYOUT (SIDEBAR + NỘI DUNG)
+           3. LAYOUT
         ========================================= */
         .main-wrapper {
             display: flex;
@@ -66,7 +66,6 @@
             min-width: 0;
         }
 
-        /* Overlay đóng sidebar */
         .sidebar-overlay {
             display: none;
             position: fixed;
@@ -135,7 +134,7 @@
         .btn-toggle-mode:hover { background: rgba(255,255,255,0.1); }
 
         /* =========================================
-           5. NÚT BA GẠCH (MOBILE)
+           5. NÚT BA GẠCH
         ========================================= */
         .btn-hamburger {
             display: none;
@@ -278,6 +277,48 @@
         .btn-export { background: #10b981; }
         .btn-export:hover { background: #059669; }
 
+        /* Form Upload */
+        .restore-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .file-input-wrapper {
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 20px;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .file-input-wrapper:hover {
+            border-color: #3b82f6;
+        }
+        .file-input-wrapper input[type="file"] {
+            display: none;
+        }
+        .file-input-label {
+            color: #64748b;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-restore {
+            padding: 12px 24px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-restore:hover { background: #dc2626; }
+        .btn-restore:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
         .db-info { 
             background: #f8fafc; 
             padding: 15px; 
@@ -343,7 +384,7 @@
             .btn-notification svg { width: 20px; height: 20px; }
 
             .data-container {
-                grid-template-columns: 1fr; /* Xếp dọc trên mobile */
+                grid-template-columns: 1fr;
                 gap: 15px;
             }
             .data-card { padding: 20px; }
@@ -376,11 +417,10 @@
             <!-- HEADER -->
             <div class="page-header">
                 <div class="page-header-left">
-                    <!-- NÚT BA GẠCH TRÊN HEADER -->
                     <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
                     <div style="min-width: 0;">
                         <h1>🗄️ Quản lý Dữ liệu</h1>
-                        <p>Sao lưu và xuất dữ liệu để đảm bảo an toàn.</p>
+                        <p>Sao lưu và phục hồi dữ liệu để đảm bảo an toàn.</p>
                     </div>
                 </div>
                 <div class="header-actions">
@@ -427,9 +467,26 @@
                     </div>
                 </div>
 
+                <!-- Phần Phục hồi Database -->
+                <div class="data-card" style="margin-top: 20px; grid-column: span 2;">
+                    <div style="font-size: 40px; margin-bottom: 10px;">🔄</div>
+                    <h3>Phục hồi Database</h3>
+                    <p>Tải lên file backup (.db) để khôi phục toàn bộ dữ liệu. <strong>Lưu ý: Hành động này sẽ ghi đè lên dữ liệu hiện tại!</strong></p>
+                    
+                    <div class="restore-form">
+                        <label class="file-input-wrapper" for="dbFileInput">
+                            <span class="file-input-label" id="fileNameDisplay">Chọn file .db từ máy tính...</span>
+                            <input type="file" id="dbFileInput" accept=".db" onchange="updateFileName()">
+                        </label>
+                        <button class="btn-restore" id="btnRestore" onclick="restoreDatabase()" disabled>
+                            🔄 Phục hồi Database
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Thông tin Database -->
                 <div class="db-info">
-                    <p>📁 <strong>Đường dẫn Database:</strong> <span id="dbPath">Đang tải...</span></p>
+                    <p>📁 <strong>Đường dẫn Database:</strong> <span id="dbPath">D:\shared_data\jobs.db (SQLite)</span></p>
                     <p>💡 <strong>Mẹo:</strong> Hãy backup Database mỗi tuần một lần và lưu vào USB hoặc Google Drive để đảm bảo an toàn.</p>
                 </div>
             </div>
@@ -525,6 +582,60 @@
         function markAllRead() {
             document.getElementById('notifBadge').style.display = 'none';
             loadNotifications();
+        }
+
+        // =====================================
+        // XỬ LÝ UPLOAD FILE
+        // =====================================
+        function updateFileName() {
+            const input = document.getElementById('dbFileInput');
+            const display = document.getElementById('fileNameDisplay');
+            const btnRestore = document.getElementById('btnRestore');
+
+            if (input.files.length > 0) {
+                display.innerText = input.files[0].name;
+                btnRestore.disabled = false;
+            } else {
+                display.innerText = 'Chọn file .db từ máy tính...';
+                btnRestore.disabled = true;
+            }
+        }
+
+        function restoreDatabase() {
+            const input = document.getElementById('dbFileInput');
+            if (input.files.length === 0) return;
+
+            const file = input.files[0];
+            
+            if (!confirm("⚠️ CẢNH BÁO: Hành động này sẽ ghi đè lên toàn bộ dữ liệu hiện tại. Bạn có chắc chắn muốn phục hồi?")) {
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const btnRestore = document.getElementById('btnRestore');
+            btnRestore.disabled = true;
+            btnRestore.innerText = "⏳ Đang phục hồi...";
+
+            fetch('/api/admin/restore-database', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ " + data.message);
+                    location.reload();
+                } else {
+                    alert("❌ Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"))
+            .finally(() => {
+                btnRestore.innerText = "🔄 Phục hồi Database";
+                btnRestore.disabled = false;
+            });
         }
 
         // =====================================
