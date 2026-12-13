@@ -129,7 +129,22 @@ class StatusUpdate(BaseModel):
 
 @app.post("/api/update-status")
 def update_status_api(payload: StatusUpdate):
-    """API cập nhật trạng thái ứng viên"""
+    # Lấy thông tin ứng viên để biết ai phụ trách
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT assigned_to, nguoi_gui FROM candidates WHERE id = ?", (payload.candidate_id,))
+    row = c.fetchone()
+    conn.close()
+    
+    if row and row[0]:
+        assigned_to = row[0]
+        candidate_name = row[1] or f"#{payload.candidate_id}"
+        database.create_notification(
+            assigned_to,
+            "Cập nhật trạng thái",
+            f"Ứng viên {candidate_name} đã được chuyển sang trạng thái: {payload.new_status}"
+        )
+    
     database.update_status(payload.candidate_id, payload.new_status)
     try:
         database.log_interaction(payload.candidate_id, "Đổi trạng thái", "Cũ", payload.new_status)
@@ -163,16 +178,27 @@ def add_appointment(payload: NewAppointment):
     try:
         conn = database.get_connection()
         c = conn.cursor()
-        c.execute("""
-            INSERT INTO appointments (candidate_id, title, appointment_date, note)
-            VALUES (?, ?, ?, ?)
-        """, (payload.candidate_id, payload.title, payload.appointment_date, payload.note))
+        c.execute("""...""", (...))
         conn.commit()
         conn.close()
+        
+        # Tạo thông báo cho người phụ trách ứng viên
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT assigned_to, nguoi_gui FROM candidates WHERE id = ?", (payload.candidate_id,))
+        row = c.fetchone()
+        conn.close()
+        
+        if row and row[0]:
+            database.create_notification(
+                row[0],
+                "Lịch hẹn mới",
+                f"Bạn có lịch hẹn với ứng viên {row[1] or 'N/A'} vào lúc {payload.appointment_date}."
+            )
+        
         return {"status": "success", "message": "Thêm lịch hẹn thành công"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
-
 # ==========================================
 # API QUẢN LÝ ĐƠN HÀNG (JOB ORDERS)
 # ==========================================
@@ -201,12 +227,24 @@ def add_job_order(payload: NewJobOrder):
     try:
         conn = database.get_connection()
         c = conn.cursor()
-        c.execute("""
-            INSERT INTO job_orders (title, company, location, industry, visa_type, salary, quota)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (payload.title, payload.company, payload.location, payload.industry, payload.visa_type, payload.salary, payload.quota))
+        c.execute("""...""", (...))
         conn.commit()
         conn.close()
+        
+        # ===== TẠO THÔNG BÁO CHO TẤT CẢ SALE/HR =====
+        conn = database.get_connection()
+        c = conn.cursor()
+        c.execute("SELECT full_name FROM users WHERE role IN ('sale', 'hr')")
+        users = c.fetchall()
+        conn.close()
+        
+        for user in users:
+            database.create_notification(
+                user[0],
+                "Đơn hàng mới",
+                f"Đơn hàng '{payload.title}' vừa được tạo. Hãy kiểm tra ngay!"
+            )
+        
         return {"status": "success", "message": "Thêm đơn hàng thành công"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
@@ -657,6 +695,193 @@ def get_admin_reports():
         "job_counts": job_counts,
         "conversion_rate": round(conversion_rate, 1)
     }
+
+# ==========================================
+# API BÁO CÁO CHO HR
+# ==========================================
+
+@app.get("/api/hr/reports")
+def get_hr_reports():
+    """Lấy dữ liệu thống kê cho báo cáo HR"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    
+    # 1. Tổng số ứng viên
+    c.execute("SELECT COUNT(*) FROM candidates")
+    total_candidates = c.fetchone()[0]
+    
+    # 2. Tổng số đơn hàng
+    c.execute("SELECT COUNT(*) FROM job_orders")
+    total_jobs = c.fetchone()[0]
+    
+    # 3. Số lượng ứng tuyển (applications)
+    c.execute("SELECT COUNT(*) FROM applications")
+    total_applications = c.fetchone()[0]
+    
+    # 4. Số lượng đã tuyển (trạng thái 'Đã tuyển')
+    c.execute("SELECT COUNT(*) FROM candidates WHERE status = 'Đã tuyển'")
+    total_hired = c.fetchone()[0]
+    
+    # 5. Thống kê trạng thái ứng viên (Pie chart)
+    c.execute("SELECT status, COUNT(*) FROM candidates GROUP BY status")
+    status_counts = dict(c.fetchall())
+    
+    # 6. Thống kê đơn hàng theo địa điểm (Bar chart)
+    c.execute("SELECT location, COUNT(*) FROM job_orders GROUP BY location")
+    job_counts = dict(c.fetchall())
+    
+    # 7. Thống kê Địa điểm của ứng viên (Top 10)
+    c.execute("""
+        SELECT dia_diem, COUNT(*) 
+        FROM candidates 
+        WHERE dia_diem IS NOT NULL AND dia_diem != '' 
+        GROUP BY dia_diem 
+        ORDER BY COUNT(*) DESC 
+        LIMIT 10
+    """)
+    location_counts = dict(c.fetchall())
+    
+    # 8. Thống kê Ngành nghề của ứng viên (Top 10)
+    c.execute("""
+        SELECT nganh_nghe, COUNT(*) 
+        FROM candidates 
+        WHERE nganh_nghe IS NOT NULL AND nganh_nghe != '' 
+        GROUP BY nganh_nghe 
+        ORDER BY COUNT(*) DESC 
+        LIMIT 10
+    """)
+    industry_counts = dict(c.fetchall())
+    
+    # 9. Thống kê Loại Visa của ứng viên
+    c.execute("""
+        SELECT visa_mong_muon, COUNT(*) 
+        FROM candidates 
+        WHERE visa_mong_muon IS NOT NULL AND visa_mong_muon != '' 
+        GROUP BY visa_mong_muon
+    """)
+    visa_counts = dict(c.fetchall())
+    
+    conn.close()
+    
+    return {
+        "total_candidates": total_candidates,
+        "total_jobs": total_jobs,
+        "total_applications": total_applications,
+        "total_hired": total_hired,
+        "status_counts": status_counts,
+        "job_counts": job_counts,
+        "location_counts": location_counts,
+        "industry_counts": industry_counts,
+        "visa_counts": visa_counts
+    }
+
+# ==========================================
+# API DÀNH RIÊNG CHO MANAGER
+# ==========================================
+
+@app.get("/api/manager/team-performance")
+def get_team_performance():
+    """Lấy hiệu suất làm việc của đội nhóm"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    
+    # Lấy danh sách nhân viên (Sale/HR) và số Lead họ đang phụ trách
+    c.execute("""
+        SELECT u.full_name, u.role, COUNT(c.id) as total_leads,
+               SUM(CASE WHEN c.status = 'Đã tuyển' THEN 1 ELSE 0 END) as hired_count
+        FROM users u
+        LEFT JOIN candidates c ON u.full_name = c.assigned_to
+        WHERE u.role IN ('sale', 'hr')
+        GROUP BY u.id
+        ORDER BY total_leads DESC
+    """)
+    team_performance = [{
+        "name": row[0], 
+        "role": row[1], 
+        "total_leads": row[2],
+        "hired_count": row[3]
+    } for row in c.fetchall()]
+    
+    # Tổng số Lead của đội nhóm
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to IN (SELECT full_name FROM users WHERE role IN ('sale', 'hr'))")
+    total_team_leads = c.fetchone()[0]
+    
+    # Tổng số đã tuyển của đội nhóm
+    c.execute("SELECT COUNT(*) FROM candidates WHERE assigned_to IN (SELECT full_name FROM users WHERE role IN ('sale', 'hr')) AND status = 'Đã tuyển'")
+    total_team_hired = c.fetchone()[0]
+    
+    conn.close()
+    
+    return {
+        "team_performance": team_performance,
+        "total_team_leads": total_team_leads,
+        "total_team_hired": total_team_hired
+    }
+
+# ==========================================
+# API QUẢN LÝ ĐỘI NHÓM (MANAGER)
+# ==========================================
+
+@app.get("/api/manager/team-members")
+def get_team_members():
+    """Lấy danh sách nhân viên (Sale/HR) kèm số Lead đang phụ trách"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT u.id, u.username, u.full_name, u.role, u.is_active,
+               COUNT(c.id) as total_leads
+        FROM users u
+        LEFT JOIN candidates c ON u.full_name = c.assigned_to
+        WHERE u.role IN ('sale', 'hr')
+        GROUP BY u.id
+        ORDER BY total_leads DESC
+    """)
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+@app.get("/api/manager/unassigned-leads")
+def get_unassigned_leads():
+    """Lấy danh sách Lead chưa được phân công"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT id, nguoi_gui, visa_mong_muon, dia_diem, status
+        FROM candidates
+        WHERE assigned_to IS NULL OR assigned_to = ''
+        ORDER BY id DESC
+    """)
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+class ReassignRequest(BaseModel):
+    candidate_id: int
+    new_sale_name: str
+
+@app.post("/api/manager/reassign-lead")
+def reassign_lead(payload: ReassignRequest):
+    """Phân công lại Lead cho nhân viên khác (Manager)"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra nhân viên có tồn tại không
+        c.execute("SELECT full_name FROM users WHERE full_name = ? AND role IN ('sale', 'hr')", (payload.new_sale_name,))
+        if not c.fetchone():
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy nhân viên!"}
+        
+        # Cập nhật người phụ trách
+        c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (payload.new_sale_name, payload.candidate_id))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": f"Đã phân công lại cho {payload.new_sale_name}"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+    
 # ==========================================
 # API CẤU HÌNH AI (AI MANAGEMENT)
 # ==========================================
@@ -765,6 +990,41 @@ def export_candidates_csv():
         )
     except Exception as e:
         return {"status": "error", "message": str(e)}
+
+from fastapi import UploadFile, File
+import shutil
+
+@app.post("/api/admin/restore-database")
+async def restore_database(file: UploadFile = File(...)):
+    """Phục hồi Database từ file backup (.db)"""
+    try:
+        # 1. Kiểm tra định dạng file
+        if not file.filename.endswith('.db'):
+            return {"status": "error", "message": "Chỉ chấp nhận file .db"}
+        
+        # 2. Đường dẫn file database hiện tại
+        db_path = database.DB_PATH
+        
+        # 3. Tạo bản backup tạm thời của database hiện tại (để phòng lỗi)
+        temp_backup = db_path + ".bak"
+        if os.path.exists(db_path):
+            shutil.copy2(db_path, temp_backup)
+        
+        # 4. Ghi đè file database mới
+        with open(db_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        # 5. Xóa bản backup tạm
+        if os.path.exists(temp_backup):
+            os.remove(temp_backup)
+        
+        return {"status": "success", "message": "Phục hồi Database thành công! Vui lòng tải lại trang."}
+    except Exception as e:
+        # Nếu có lỗi, khôi phục lại bản backup tạm
+        if os.path.exists(temp_backup):
+            shutil.copy2(temp_backup, db_path)
+            os.remove(temp_backup)
+        return {"status": "error", "message": f"Lỗi phục hồi: {str(e)}"}
 
 # ==========================================
 # API CẤU HÌNH HỆ THỐNG (SETTINGS)
@@ -1309,14 +1569,13 @@ def mark_notification_read(notif_id: int):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+
 @app.post("/api/admin/assign")
 def assign_candidate(payload: AssignRequest):
-    """Gán ứng viên cho nhân viên phụ trách"""
     try:
         conn = database.get_connection()
         c = conn.cursor()
         
-        # Lấy tên nhân viên để lưu vào assigned_to
         c.execute("SELECT full_name FROM users WHERE id = ?", (payload.user_id,))
         user = c.fetchone()
         if not user:
@@ -1324,23 +1583,20 @@ def assign_candidate(payload: AssignRequest):
             return {"status": "error", "message": "Không tìm thấy nhân viên!"}
         
         user_name = user[0]
-        
-        # Cập nhật cột assigned_to trong bảng candidates
         c.execute("UPDATE candidates SET assigned_to = ? WHERE id = ?", (user_name, payload.candidate_id))
         
-        # ===== THÊM CODE TẠO THÔNG BÁO =====
-        c.execute("""
-            INSERT INTO notifications (user_name, title, content)
-            VALUES (?, ?, ?)
-        """, (user_name, "Bạn có Lead mới", f"Ứng viên #{payload.candidate_id} vừa được phân công cho bạn."))
-        # ===== KẾT THÚC =====
+        # ===== TẠO THÔNG BÁO =====
+        database.create_notification(
+            user_name, 
+            "Bạn có Lead mới", 
+            f"Ứng viên #{payload.candidate_id} vừa được phân công cho bạn."
+        )
         
         conn.commit()
         conn.close()
         return {"status": "success", "message": f"Đã gán cho {user_name}"}
     except Exception as e:
         return {"status": "error", "message": str(e)}
-
 # ==========================================
 # API SỬA / XÓA ỨNG VIÊN (DÀNH CHO ADMIN)
 # ==========================================
@@ -1447,6 +1703,82 @@ def reset_password(payload: ResetPasswordRequest):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+# ==========================================
+# API SỬA THÔNG TIN NHÂN SỰ (ADMIN)
+# ==========================================
+
+class UpdateUserRequest(BaseModel):
+    full_name: str
+    role: str
+
+@app.put("/api/admin/update-user/{user_id}")
+def update_user(user_id: int, payload: UpdateUserRequest):
+    """Cập nhật họ tên và vai trò của nhân viên (Admin)"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra user có tồn tại không
+        c.execute("SELECT id, username FROM users WHERE id = ?", (user_id,))
+        user = c.fetchone()
+        if not user:
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy nhân viên!"}
+        
+        # Không cho phép sửa tài khoản admin gốc
+        if user[1] == 'admin':
+            conn.close()
+            return {"status": "error", "message": "Không thể sửa tài khoản Admin gốc!"}
+        
+        # Cập nhật thông tin
+        c.execute("""
+            UPDATE users 
+            SET full_name = ?, role = ?
+            WHERE id = ?
+        """, (payload.full_name, payload.role, user_id))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật nhân sự thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}# ==========================================
+# API SỬA THÔNG TIN NHÂN SỰ (ADMIN)
+# ==========================================
+
+class UpdateUserRequest(BaseModel):
+    full_name: str
+    role: str
+
+@app.put("/api/admin/update-user/{user_id}")
+def update_user(user_id: int, payload: UpdateUserRequest):
+    """Cập nhật họ tên và vai trò của nhân viên (Admin)"""
+    try:
+        conn = database.get_connection()
+        c = conn.cursor()
+        
+        # Kiểm tra user có tồn tại không
+        c.execute("SELECT id, username FROM users WHERE id = ?", (user_id,))
+        user = c.fetchone()
+        if not user:
+            conn.close()
+            return {"status": "error", "message": "Không tìm thấy nhân viên!"}
+        
+        # Không cho phép sửa tài khoản admin gốc
+        if user[1] == 'admin':
+            conn.close()
+            return {"status": "error", "message": "Không thể sửa tài khoản Admin gốc!"}
+        
+        # Cập nhật thông tin
+        c.execute("""
+            UPDATE users 
+            SET full_name = ?, role = ?
+            WHERE id = ?
+        """, (payload.full_name, payload.role, user_id))
+        conn.commit()
+        conn.close()
+        return {"status": "success", "message": "Cập nhật nhân sự thành công"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
 @app.post("/api/login")
 def login(payload: LoginRequest):
     conn = database.get_connection()
@@ -1475,6 +1807,149 @@ def login(payload: LoginRequest):
         }
     else:
         return {"status": "error", "message": "Tên đăng nhập hoặc mật khẩu không đúng!"}
+
+# ==========================================
+# API ĐẶT LỊCH HẸN (SCHEDULING)
+# ==========================================
+from fastapi import HTTPException
+import sqlite3
+
+class InterviewCreate(BaseModel):
+    candidate_id: int
+    interviewer_id: int
+    title: str
+    date: str       # "2026-12-18"
+    start_time: str # "15:00"
+    end_time: str   # "15:30"
+
+# Lấy danh sách người phỏng vấn (HR & Manager)
+@app.get("/api/interviewers")
+def get_interviewers():
+    conn = database.get_connection()
+    c = conn.cursor()
+    c.execute("SELECT id, full_name, role FROM users WHERE role IN ('hr', 'manager') AND is_active = 1")
+    columns = [column[0] for column in c.description]
+    results = [dict(zip(columns, row)) for row in c.fetchall()]
+    conn.close()
+    return {"data": results}
+
+# API 1: LẤY SLOT TRỐNG
+@app.get("/api/scheduling/slots")
+def get_available_slots(
+    interviewer_id: int, 
+    date: str, 
+    duration: int, 
+    mode: str = "day",
+    session: str = None,
+    start: str = None,
+    end: str = None
+):
+    working_start = 8 * 60   # 08:00
+    working_end = 17 * 60 + 30 # 17:30
+    
+    if mode == "session":
+        if session == "morning":
+            working_end = min(working_end, 12 * 60)
+        elif session == "afternoon":
+            working_start = max(working_start, 13 * 60)
+            working_end = min(working_end, 17 * 60 + 30)
+        elif session == "evening":
+            working_start = max(working_start, 18 * 60)
+            working_end = 21 * 60 + 30
+    elif mode == "exact" and start and end:
+        h1, m1 = map(int, start.split(':'))
+        h2, m2 = map(int, end.split(':'))
+        working_start = max(working_start, h1 * 60 + m1)
+        working_end = min(working_end, h2 * 60 + m2)
+
+    # SỬ DỤNG database.get_connection() ĐỂ LẤY ĐÚNG DATABASE
+    conn = database.get_connection()
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT start_time, end_time FROM interviews 
+        WHERE interviewer_id = ? AND date(start_time) = ?
+    """, (interviewer_id, date))
+    booked_slots = cursor.fetchall()
+    conn.close()
+
+    booked_minutes = []
+    for b_start, b_end in booked_slots:
+        s_time = datetime.strptime(b_start, "%Y-%m-%d %H:%M:%S")
+        e_time = datetime.strptime(b_end, "%Y-%m-%d %H:%M:%S")
+        booked_minutes.append((s_time.hour * 60 + s_time.minute, e_time.hour * 60 + e_time.minute))
+
+    slots = []
+    current = working_start
+    while current + duration <= working_end:
+        is_free = True
+        for b_start, b_end in booked_minutes:
+            if max(current, b_start) < min(current + duration, b_end):
+                is_free = False
+                break
+        
+        if is_free:
+            start_str = f"{current // 60:02d}:{current % 60:02d}"
+            end_str = f"{(current + duration) // 60:02d}:{(current + duration) % 60:02d}"
+            slots.append({"start": start_str, "end": end_str})
+        
+        current += 30 
+
+    return {"slots": slots}
+
+# API 2: TẠO LỊCH HẸN
+@app.post("/api/interviews")
+def create_interview(data: InterviewCreate):
+    start_dt = f"{data.date} {data.start_time}:00"
+    end_dt = f"{data.date} {data.end_time}:00"
+
+    # SỬ DỤNG database.get_connection()
+    conn = database.get_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            INSERT INTO interviews (candidate_id, interviewer_id, title, start_time, end_time, status)
+            VALUES (?, ?, ?, ?, ?, 'scheduled')
+        """, (data.candidate_id, data.interviewer_id, data.title, start_dt, end_dt))
+        conn.commit()
+        return {"status": "success", "message": "Đặt lịch thành công"}
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="Khung giờ này vừa bị người khác đặt. Vui lòng chọn giờ khác.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        conn.close()
+
+@app.get("/api/interviews")
+def get_interviews():
+    """API lấy toàn bộ lịch hẹn để hiển thị lên FullCalendar"""
+    conn = database.get_connection()
+    c = conn.cursor()
+    # Join với bảng candidates và users để lấy tên cho đẹp
+    c.execute("""
+        SELECT i.id, i.title, i.start_time, i.end_time, i.status,
+               cand.nguoi_gui as candidate_name,
+               u.full_name as interviewer_name
+        FROM interviews i
+        LEFT JOIN candidates cand ON i.candidate_id = cand.id
+        LEFT JOIN users u ON i.interviewer_id = u.id
+    """)
+    rows = c.fetchall()
+    conn.close()
+
+    events = []
+    for row in rows:
+        # FullCalendar yêu cầu format: title, start, end
+        title = f"{row[1]} - {row[5] or 'Ứng viên'} (với {row[6] or 'HR'})"
+        events.append({
+            "id": row[0],
+            "title": title,
+            "start": row[2], # Định dạng YYYY-MM-DD HH:MM:SS
+            "end": row[3],
+            "backgroundColor": "#3b82f6", # Màu xanh dương
+            "borderColor": "transparent"
+        })
+    # Trả về trực tiếp mảng, không bọc trong {"data": ...}
+    return events 
 
 @app.get("/admin/users", response_class=HTMLResponse)
 def read_admin_users(request: Request):
@@ -1510,6 +1985,7 @@ def read_admin_settings(request: Request):
 
 # Cấu hình template cho Sale.
 sale_templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "sale"))
+manager_templates = Jinja2Templates(directory=os.path.join(FRONTEND_DIR, "manager"))
 
 @app.get("/sale/", response_class=HTMLResponse)
 def read_sale_dashboard(request: Request):
@@ -1558,6 +2034,14 @@ def read_sale_profile(request: Request):
 @app.get("/sale/es_candidates", response_class=HTMLResponse)
 def read_sale_es_candidates(request: Request):
     return sale_templates.TemplateResponse(request=request, name="es_candidates.html", context={})
+
+@app.get("/manager/team", response_class=HTMLResponse)
+def read_manager_team(request: Request):
+    return manager_templates.TemplateResponse(request=request, name="team.html", context={})
+
+@app.get("/manager/reports", response_class=HTMLResponse)
+def read_manager_reports(request: Request):
+    return manager_templates.TemplateResponse(request=request, name="reports.html", context={})
 # ==========================================
 # CẤU HÌNH PHỤC VỤ FILE HTML TĨNH (SIDEBAR...)
 # ==========================================
