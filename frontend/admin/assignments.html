@@ -541,8 +541,8 @@
                 btn.innerText = '🌙';
             }
             
-            loadCandidatesForAssignment();
-            loadUsers();
+            loadCandidatesForAssignment(); // Tải bảng trước
+            loadUsers(); // 
             loadNotifications();
         });
 
@@ -581,23 +581,24 @@
         // TẢI DANH SÁCH NHÂN VIÊN
         // =====================================
         function loadUsers() {
-            fetch('/api/admin/users')
-                .then(res => res.json())
-                .then(data => {
-                    allUsers = data.data;
-                    const selects = document.querySelectorAll('select[id^="user-select-"]');
-                    selects.forEach(select => {
-                        select.innerHTML = '<option value="">-- Chọn NV --</option>';
-                        allUsers.forEach(user => {
-                            const option = document.createElement('option');
-                            option.value = user.id;
-                            option.textContent = `${user.full_name} (${user.role})`;
-                            select.appendChild(option);
-                        });
-                    });
-                })
-                .catch(err => console.error("Lỗi tải danh sách nhân viên:", err));
-        }
+    fetch('/api/admin/users')
+        .then(res => res.json())
+        .then(data => {
+            allUsers = data.data;
+            // Đổ danh sách nhân viên vào tất cả các ô select
+            const selects = document.querySelectorAll('select[id^="user-select-"]');
+            selects.forEach(select => {
+                select.innerHTML = '<option value="">-- Chọn nhân viên --</option>';
+                allUsers.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.id;
+                    option.textContent = `${user.full_name} (${user.role})`;
+                    select.appendChild(option);
+                });
+            });
+        })
+        .catch(err => console.error("Lỗi tải danh sách nhân viên:", err));
+}
 
         // =====================================
         // GÁN LEAD THỦ CÔNG
