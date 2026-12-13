@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HelloJob CRM - Dashboard (HR)</title>
     <link rel="stylesheet" href="../css/style.css">
-    <!-- Nhúng Chart.js để vẽ biểu đồ -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         /* =========================================
@@ -43,6 +42,7 @@
             color: var(--text-main);
             transition: background 0.3s, color 0.3s;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
         }
 
         /* =========================================
@@ -66,6 +66,7 @@
             flex-direction: column;
             overflow-x: hidden;
             min-width: 0;
+            width: 100%;
         }
 
         /* Overlay đóng sidebar */
@@ -243,7 +244,6 @@
             width: 100%;
         }
 
-        /* CSS cho layout mới */
         .main-layout {
             display: grid;
             grid-template-columns: 2fr 1fr;
@@ -253,14 +253,12 @@
         .left-column { display: flex; flex-direction: column; gap: 20px; }
         .right-column { display: flex; flex-direction: column; gap: 20px; }
         
-        /* CSS cho Metrics */
         .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
         .metric-card { background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--card-border); box-shadow: 0 2px 6px rgba(0,0,0,0.02); }
         .metric-title { color: var(--text-sub); font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; }
         .metric-value { font-size: 26px; font-weight: 700; color: var(--text-main); margin: 8px 0; }
         .sparkline-container { height: 40px; }
 
-        /* CSS cho Kanban thu gọn */
         .kanban-mini { 
             display: flex; 
             gap: 10px; 
@@ -277,15 +275,30 @@
         }
         .kanban-col h4 { margin: 0 0 10px 0; font-size: 13px; color: var(--text-sub); }
         
-        /* Màu nền cho từng cột Kanban */
-        .col-new { background-color: #e0f2fe !important; color: #1e293b !important; }
-        .col-contacted { background-color: #fef3c7 !important; color: #1e293b !important; }
-        .col-interview { background-color: #dcfce7 !important; color: #1e293b !important; }
-        .col-potential { background-color: #f3e8ff !important; color: #1e293b !important; }
+        .col-new { background-color: rgba(59, 130, 246, 0.1) !important; border: 1px solid rgba(59, 130, 246, 0.3) !important; }
+        .col-contacted { background-color: rgba(245, 158, 11, 0.1) !important; border: 1px solid rgba(245, 158, 11, 0.3) !important; }
+        .col-interview { background-color: rgba(16, 185, 129, 0.1) !important; border: 1px solid rgba(16, 185, 129, 0.3) !important; }
+        .col-potential { background-color: rgba(139, 92, 246, 0.1) !important; border: 1px solid rgba(139, 92, 246, 0.3) !important; }
+        
+        .kanban-col h4, .kanban-card-mini {
+            color: var(--text-main) !important;
+        }
 
-        .kanban-card-mini { background: var(--card-bg); padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 3px solid #3b82f6; cursor: pointer; }
+        .kanban-card-mini { 
+            background: var(--card-bg); 
+            padding: 10px; 
+            border-radius: 6px; 
+            font-size: 12px; 
+            margin-bottom: 8px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            border-left: 3px solid #3b82f6; 
+            cursor: pointer;
+            color: var(--text-main) !important;
+        }
+        .kanban-card-mini strong, .kanban-card-mini span {
+            color: var(--text-main) !important;
+        }
 
-        /* CSS cho Chi tiết ứng viên */
         .detail-panel { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--card-border); height: 100%; }
         .detail-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
         .detail-avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--card-border); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--text-main); }
@@ -293,7 +306,6 @@
         .detail-status { font-size: 13px; color: #10b981; font-weight: 600; margin: 4px 0 0 0; }
         .detail-info p { font-size: 13px; color: var(--text-sub); margin: 8px 0; display: flex; align-items: center; gap: 8px; }
         
-        /* CSS cho Timeline Lịch sử */
         .timeline { position: relative; padding-left: 20px; margin-top: 15px; }
         .timeline::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--card-border); }
         .timeline-item { position: relative; margin-bottom: 20px; }
@@ -301,14 +313,12 @@
         .timeline-content { font-size: 13px; color: var(--text-sub); }
         .timeline-time { font-size: 11px; color: var(--text-sub); margin-bottom: 2px; }
 
-        /* CSS cho Lịch chăm sóc */
         .next-appointment-box { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 8px; padding: 12px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
         .next-appointment-box .label { font-size: 12px; color: #3b82f6; font-weight: 600; }
         .next-appointment-box .date { font-size: 14px; color: #3b82f6; font-weight: 700; margin-top: 4px; display: flex; align-items: center; gap: 5px; }
         .btn-blue { background: #3b82f6; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
         .btn-outline { background: transparent; color: #3b82f6; border: 1px solid #3b82f6; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
 
-        /* CSS cho Thống kê */
         .charts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px; }
         .chart-box { background: var(--card-bg); padding: 15px; border-radius: 12px; border: 1px solid var(--card-border); height: 250px; }
 
@@ -350,7 +360,7 @@
             }
             .sidebar-container-fixed.open { transform: translateX(0); }
 
-            .content-body { padding: 12px; }
+            .content-body { padding: 12px; overflow-x: hidden; }
 
             .page-header {
                 padding: 10px 12px;
@@ -365,46 +375,49 @@
             .btn-notification { padding: 6px; }
             .btn-notification svg { width: 20px; height: 20px; }
 
-            /* Top Bar (Tìm kiếm & Bộ lọc) */
             .top-bar-search { 
                 flex-direction: column !important; 
                 padding: 12px !important; 
                 gap: 10px !important; 
+                width: 100%;
+                box-sizing: border-box;
+            }
+            .top-bar-search > div:first-child {
+                width: 100% !important;
+                max-width: 100% !important;
             }
             .top-bar-search > div:last-child {
                 width: 100% !important;
                 justify-content: space-between !important;
             }
-            .top-bar-search input { font-size: 13px !important; }
-            .top-bar-search select, 
-            .top-bar-search button { font-size: 12px !important; padding: 6px 10px !important; }
+            .top-bar-search select { flex: 1; }
+            .top-bar-search button { flex: 1; text-align: center; }
 
-            /* Metrics trên mobile 2 cột */
-            .metrics-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-            .metric-card { padding: 12px !important; }
+            .metrics-grid { 
+                grid-template-columns: repeat(2, 1fr) !important; 
+                gap: 10px !important; 
+                width: 100%;
+            }
+            .metric-card { padding: 12px !important; overflow: hidden; }
             .metric-value { font-size: 22px !important; }
+            .metric-title { font-size: 11px !important; white-space: normal; }
 
-            /* Charts trên mobile 1 cột */
             .charts-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
             .chart-box { height: 260px !important; padding: 12px !important; }
 
-            /* SỬA LỖI KANBAN KHÔNG CUỘN NGANG ĐƯỢC */
-            /* Đảm bảo container cha cho phép hiển thị thanh cuộn */
             .left-column, .card {
                 min-width: 0 !important;
                 width: 100% !important;
             }
-            
             .kanban-mini { 
                 display: flex !important; 
-                flex-wrap: nowrap !important; /* Ép buộc các cột nằm trên 1 hàng ngang */
-                overflow-x: auto !important; /* Bật thanh cuộn ngang */
-                touch-action: pan-x; /* Cho phép thao tác vuốt ngang */
+                flex-wrap: nowrap !important; 
+                overflow-x: auto !important; 
+                touch-action: pan-x; 
                 -webkit-overflow-scrolling: touch;
             }
-            
             .kanban-col { 
-                flex: 0 0 220px !important; /* Cố định chiều rộng mỗi cột là 220px, không cho phép co lại */
+                flex: 0 0 220px !important; 
                 max-width: 220px !important;
             }
 
@@ -419,25 +432,45 @@
             .page-header p { display: none; }
             .metrics-grid { grid-template-columns: 1fr !important; }
         }
+        /* Thanh cuộn cho Lịch sử tương tác */
+.timeline {
+    max-height: 250px; /* Chiều cao tối đa, bạn có thể chỉnh lại */
+    overflow-y: auto;  /* Hiển thị thanh cuộn dọc khi nội dung vượt quá */
+    padding-right: 5px; /* Tạo khoảng trống nhỏ để thanh cuộn không đè lên chữ */
+}
+
+/* Tùy chỉnh thanh cuộn cho đẹp (áp dụng cho Chrome, Edge, Safari) */
+.timeline::-webkit-scrollbar {
+    width: 6px;
+}
+
+.timeline::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+}
+
+.timeline::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 10px;
+}
+
+.timeline::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
     </style>
 </head>
 <body>
 
-    <!-- OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
     <div class="main-wrapper">
-        <!-- SIDEBAR -->
         <div class="sidebar-container-fixed" id="sidebarContainer">
             <div id="sidebar-container"></div>
         </div>
 
-        <!-- NỘI DUNG CHÍNH -->
         <div class="content-wrapper">
-            <!-- HEADER -->
             <div class="page-header">
                 <div class="page-header-left">
-                    <!-- NÚT BA GẠCH TRÊN HEADER -->
                     <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
                     <div style="min-width: 0;">
                         <h1>📊 Tổng quan Hệ thống</h1>
@@ -464,19 +497,13 @@
                 </div>
             </div>
 
-            <!-- BODY -->
             <div class="content-body">
-                <!-- TOP BAR (Tìm kiếm & Bộ lọc) -->
                 <div class="top-bar-search" style="display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 12px 24px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); gap: 20px; border: 1px solid var(--card-border);">
-                    <!-- Ô tìm kiếm -->
                     <div style="flex: 1; max-width: 500px; position: relative;">
                         <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-sub);">🔍</span>
                         <input type="text" id="searchInput" placeholder="Tìm kiếm ứng viên..." style="width: 100%; padding: 10px 10px 10px 36px; border: 1px solid var(--card-border); border-radius: 20px; background: rgba(0,0,0,0.05); color: var(--text-main); outline: none; font-size: 14px;">
                     </div>
-
-                    <!-- Bên phải -->
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <!-- Bộ lọc thời gian -->
                         <select id="timeFilter" style="padding: 6px 12px; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(0,0,0,0.05); font-size: 13px; color: var(--text-main); font-weight: 600; cursor: pointer; outline: none;">
                             <option value="all">📅 Tất cả</option>
                             <option value="this_month" selected>📅 Tháng này</option>
@@ -487,7 +514,6 @@
                     </div>
                 </div>
 
-                <!-- 4 Ô METRICS -->
                 <div class="metrics-grid">
                     <div class="metric-card"><div class="metric-title">👥 Tổng ứng viên <span style="color:#10b981;">+12%</span></div><div class="metric-value" id="metricTotal">0</div><div class="sparkline-container"><canvas id="sparklineTotal"></canvas></div></div>
                     <div class="metric-card"><div class="metric-title">✅ Đã tuyển <span style="color:#10b981;">+8%</span></div><div class="metric-value" id="metricHired">0</div><div class="sparkline-container"><canvas id="sparklineHired"></canvas></div></div>
@@ -495,21 +521,18 @@
                     <div class="metric-card"><div class="metric-title">❌ Từ chối</div><div class="metric-value" id="metricRejected">0</div><div class="sparkline-container"><canvas id="sparklineRejected"></canvas></div></div>
                 </div>
 
-                <!-- MAIN LAYOUT -->
                 <div class="main-layout">
-                    <!-- Cột trái: Kanban -->
                     <div class="left-column">
                         <div class="card" style="padding: 15px; background: var(--card-bg); border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.02); border: 1px solid var(--card-border);">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
                                 <h3 style="margin: 0; color: var(--text-main); font-size: 16px;">📌 Kanban Board</h3>
-                                <a href="../hr/kanban" style="color: #3b82f6; text-decoration: none; font-weight: 600; font-size: 13px;">Xem chi tiết →</a>
+                                <!-- ĐÃ SỬA ĐƯỜNG DẪN -->
+                                <a href="/hr/kanban" style="color: #3b82f6; text-decoration: none; font-weight: 600; font-size: 13px;">Xem chi tiết →</a>
                             </div>
-                            <!-- KANBAN MINI -->
                             <div class="kanban-mini" id="kanbanMini"></div>
                         </div>
                     </div>
 
-                    <!-- Cột phải: Chi tiết ứng viên -->
                     <div class="right-column">
                         <div class="detail-panel" id="detailPanel">
                             <h3 style="margin-top:0; color:var(--text-sub); font-size: 16px;">👤 Chi tiết ứng viên</h3>
@@ -518,7 +541,6 @@
                     </div>
                 </div>
 
-                <!-- THỐNG KÊ BIỂU ĐỒ -->
                 <h3 style="margin-top: 30px; color: var(--text-main); font-size: 16px;">📈 Thống kê trực quan</h3>
                 <div class="charts-grid">
                     <div class="chart-box"><canvas id="chartStatus"></canvas></div>
@@ -530,7 +552,6 @@
         </div>
     </div>
 
-    <!-- MODAL THÊM ỨNG VIÊN -->
     <div class="modal-overlay" id="addModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
         <div class="modal-content" style="background: var(--card-bg); width: 500px; max-width: calc(100% - 48px); padding: 24px; border-radius: 12px;">
             <button onclick="closeAddModal()" style="float: right; border: none; background: none; font-size: 20px; cursor: pointer; color: var(--text-main);">&times;</button>
@@ -539,13 +560,9 @@
         </div>
     </div>
 
-    <!-- SCRIPT -->
     <script src="../js/sidebar_hr.js"></script>
     <script src="../js/dashboard.js"></script>
     <script>
-        // =====================================
-        // SIDEBAR
-        // =====================================
         function openSidebar() {
             document.getElementById('sidebarContainer').classList.add('open');
             document.getElementById('sidebarOverlay').classList.add('active');
@@ -558,25 +575,19 @@
             if (window.innerWidth > 768) closeSidebar();
         });
 
-        // =====================================
-        // THEME
-        // =====================================
         function toggleAdminTheme() {
             const body = document.body;
             const btn = document.getElementById('modeToggleBtn');
             body.classList.toggle('light-mode');
             if (body.classList.contains('light-mode')) {
                 btn.innerText = '☀️';
-                localStorage.setItem('admin_theme', 'light');
+                localStorage.setItem('hr_theme', 'light'); // Đã sửa
             } else {
                 btn.innerText = '🌙';
-                localStorage.setItem('admin_theme', 'dark');
+                localStorage.setItem('hr_theme', 'dark'); // Đã sửa
             }
         }
 
-        // =====================================
-        // THÔNG BÁO
-        // =====================================
         function toggleNotificationDropdown() {
             const dropdown = document.getElementById('notificationDropdown');
             dropdown.classList.toggle('active');
@@ -631,11 +642,8 @@
             loadNotifications();
         }
 
-        // =====================================
-        // KHỞI TẠO
-        // =====================================
         document.addEventListener("DOMContentLoaded", function() {
-            const savedTheme = localStorage.getItem('admin_theme');
+            const savedTheme = localStorage.getItem('hr_theme'); // Đã sửa
             const btn = document.getElementById('modeToggleBtn');
             if (savedTheme === 'light') {
                 document.body.classList.add('light-mode');
