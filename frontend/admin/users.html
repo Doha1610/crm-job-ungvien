@@ -44,12 +44,12 @@
         }
 
         /* =========================================
-           3. LAYOUT (SIDEBAR + NỘI DUNG)
+           3. LAYOUT
         ========================================= */
         .main-wrapper {
             display: flex;
             min-height: 100vh;
-            width: 100%; /* Đảm bảo giãn full width */
+            width: 100%;
         }
         .sidebar-container-fixed {
             width: 260px;
@@ -63,10 +63,9 @@
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
-            min-width: 0; /* Quan trọng: Để bảng có thể co giãn */
+            min-width: 0;
         }
 
-        /* Overlay đóng sidebar */
         .sidebar-overlay {
             display: none;
             position: fixed;
@@ -133,9 +132,21 @@
             transition: all 0.2s;
         }
         .btn-toggle-mode:hover { background: rgba(255,255,255,0.1); }
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .btn-primary:hover { background: #2563eb; }
 
         /* =========================================
-           5. NÚT BA GẠCH (MOBILE)
+           5. NÚT BA GẠCH
         ========================================= */
         .btn-hamburger {
             display: none;
@@ -232,12 +243,12 @@
         body.light-mode .btn-notification:hover { background: #f1f5f9; }
 
         /* =========================================
-           7. NỘI DUNG CHÍNH (ĐÃ FIX RESPONSIVE)
+           7. NỘI DUNG CHÍNH & BẢNG
         ========================================= */
         .content-body {
             padding: 25px;
             flex: 1;
-            width: 100%; /* Giãn full chiều rộng trên PC */
+            width: 100%;
         }
 
         .user-container {
@@ -246,15 +257,11 @@
             border-radius: 12px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
             transition: background 0.3s;
-            width: 100%; /* Giãn full */
-            overflow-x: auto; /* Cho phép cuộn ngang nếu bảng quá dài */
+            width: 100%;
+            overflow-x: auto;
         }
 
-        table { 
-            width: 100%; 
-            border-collapse: collapse; 
-            margin-top: 20px; 
-        }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
 
         th, td {
             padding: 12px 15px;
@@ -266,7 +273,6 @@
 
         th { background: #f8fafc; color: #475569; font-weight: 600; }
 
-        /* Badge */
         .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .badge-admin { background: #fee2e2; color: #991b1b; }
         .badge-hr { background: #dcfce7; color: #166534; }
@@ -274,7 +280,9 @@
         .badge-manager { background: #f3e8ff; color: #6b21a8; }
         .badge-locked { background: #e2e8f0; color: #64748b; }
 
-        /* Modal */
+        /* =========================================
+           8. MODAL CSS
+        ========================================= */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -314,7 +322,7 @@
         }
 
         /* =========================================
-           8. LIGHT MODE
+           9. LIGHT MODE
         ========================================= */
         body.light-mode {
             background: #f1f5f9;
@@ -334,7 +342,7 @@
         }
 
         /* =========================================
-           9. RESPONSIVE
+           10. RESPONSIVE
         ========================================= */
         @media (max-width: 768px) {
             .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
@@ -350,7 +358,6 @@
             }
             .sidebar-container-fixed.open { transform: translateX(0); }
 
-            /* Giảm padding để nội dung rộng rãi hơn trên mobile */
             .content-body { padding: 12px; }
 
             .page-header {
@@ -363,17 +370,14 @@
             .page-header p { font-size: 11px; margin-top: 2px; }
             .header-actions { gap: 6px; }
             .btn-toggle-mode { padding: 6px 9px; font-size: 15px; }
+            .btn-primary { padding: 6px 10px; font-size: 12px; }
             .btn-notification { padding: 6px; }
             .btn-notification svg { width: 20px; height: 20px; }
 
             .user-container { padding: 10px; }
-            /* Đảm bảo bảng không bị vỡ trên mobile */
-            table { min-width: 600px; }
+            table { min-width: 750px; }
 
-            .notification-dropdown {
-                width: 280px;
-                right: -10px;
-            }
+            .notification-dropdown { width: 280px; right: -10px; }
         }
 
         @media (max-width: 380px) {
@@ -398,7 +402,6 @@
             <!-- HEADER -->
             <div class="page-header">
                 <div class="page-header-left">
-                    <!-- NÚT BA GẠCH TRÊN HEADER -->
                     <button class="btn-hamburger" onclick="openSidebar()" title="Mở menu">☰</button>
                     <div style="min-width: 0;">
                         <h1>👥 Quản lý Nhân sự</h1>
@@ -407,6 +410,8 @@
                 </div>
                 <div class="header-actions">
                     <button class="btn-toggle-mode" onclick="toggleAdminTheme()" id="modeToggleBtn">🌙</button>
+                    <!-- NÚT THÊM NHÂN SỰ -->
+                    <button onclick="openUserModal()" class="btn-primary">➕ Thêm nhân sự</button>
                     <div class="notification-wrapper">
                         <button class="btn-notification" onclick="toggleNotificationDropdown()" title="Thông báo">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2">
@@ -498,9 +503,41 @@
         </div>
     </div>
 
+    <!-- MODAL SỬA THÔNG TIN NHÂN SỰ -->
+    <div class="modal-overlay" id="editUserModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeEditUserModal()">&times;</button>
+            <h2 style="margin-top: 0;">✏️ Sửa thông tin Nhân sự</h2>
+            <input type="hidden" id="editUserId">
+            
+            <div class="form-group">
+                <label>Tên đăng nhập</label>
+                <input type="text" id="editUsername" readonly style="background: #f1f5f9; cursor: not-allowed;">
+            </div>
+            <div class="form-group">
+                <label>Họ và tên</label>
+                <input type="text" id="editFullName">
+            </div>
+            <div class="form-group">
+                <label>Vai trò</label>
+                <select id="editRole">
+                    <option value="hr">HR (Nhân sự)</option>
+                    <option value="sale">Sale (Kinh doanh)</option>
+                    <option value="manager">Manager (Quản lý)</option>
+                    <option value="admin">Admin (Quản trị)</option>
+                </select>
+            </div>
+            <button onclick="submitEditUser()" style="width: 100%; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px;">
+                💾 Lưu thay đổi
+            </button>
+        </div>
+    </div>
+
     <!-- SCRIPT -->
     <script src="../js/sidebar_admin.js"></script>
     <script>
+        let allUsers = [];
+
         // =====================================
         // SIDEBAR
         // =====================================
@@ -612,6 +649,7 @@
             fetch('/api/admin/users')
                 .then(res => res.json())
                 .then(data => {
+                    allUsers = data.data;
                     const tbody = document.querySelector('#userTable tbody');
                     tbody.innerHTML = '';
                     if (data.data.length === 0) {
@@ -637,17 +675,14 @@
                             <td><span class="badge ${badgeClass}">${user.role.toUpperCase()}</span></td>
                             <td>${statusBadge}</td>
                             <td>${user.created_at ? new Date(user.created_at).toLocaleDateString('vi-VN') : 'N/A'}</td>
-                            <td>
+                            <td style="display: flex; gap: 5px; flex-wrap: wrap;">
                                 ${user.username !== 'admin' ? `
+                                    <button onclick="openEditUserModal(${user.id})" style="padding: 4px 8px; background: #3b82f6; color: white; border: none; border-radius: 4px; cursor: pointer;">Sửa</button>
                                     <button onclick="toggleStatus(${user.id}, ${isActive})" style="padding: 4px 8px; background: ${isActive ? '#f59e0b' : '#10b981'}; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                                        ${isActive ? 'Khóa' : 'Mở khóa'}
+                                        ${isActive ? 'Khóa' : 'Mở'}
                                     </button>
-                                    <button onclick="openResetPasswordModal(${user.id}, '${user.username}')" style="padding: 4px 8px; background: #8b5cf6; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                                        Đổi MK
-                                    </button>
-                                    <button onclick="deleteUser(${user.id})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                                        Xóa
-                                    </button>
+                                    <button onclick="openResetPasswordModal(${user.id}, '${user.username}')" style="padding: 4px 8px; background: #8b5cf6; color: white; border: none; border-radius: 4px; cursor: pointer;">Đổi MK</button>
+                                    <button onclick="deleteUser(${user.id})" style="padding: 4px 8px; background: #ef4444; color: white; border: none; border-radius: 4px; cursor: pointer;">Xóa</button>
                                 ` : `<span style="color:#94a3b8; font-size:12px;">Không thể sửa</span>`}
                             </td>
                         `;
@@ -754,6 +789,53 @@
                     alert("Lỗi: " + data.message);
                 }
             });
+        }
+
+        // =====================================
+        // MỞ MODAL SỬA NHÂN SỰ
+        // =====================================
+        function openEditUserModal(userId) {
+            const user = allUsers.find(u => u.id === userId);
+            if (!user) return;
+
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUsername').value = user.username;
+            document.getElementById('editFullName').value = user.full_name || '';
+            document.getElementById('editRole').value = user.role;
+
+            document.getElementById('editUserModal').style.display = 'flex';
+        }
+        function closeEditUserModal() { document.getElementById('editUserModal').style.display = 'none'; }
+
+        // =====================================
+        // LƯU THAY ĐỔI SỬA NHÂN SỰ
+        // =====================================
+        function submitEditUser() {
+            const userId = document.getElementById('editUserId').value;
+            const fullName = document.getElementById('editFullName').value.trim();
+            const role = document.getElementById('editRole').value;
+
+            if (!fullName) {
+                alert("Vui lòng nhập họ tên!");
+                return;
+            }
+
+            fetch(`/api/admin/update-user/${userId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ full_name: fullName, role: role })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert("✅ Đã cập nhật nhân sự!");
+                    closeEditUserModal();
+                    loadUsers();
+                } else {
+                    alert("Lỗi: " + data.message);
+                }
+            })
+            .catch(err => alert("Lỗi kết nối server!"));
         }
     </script>
 </body>
